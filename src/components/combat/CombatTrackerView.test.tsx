@@ -226,7 +226,7 @@ describe('CombatTrackerView turn handling', () => {
     expect(screen.getByText(noteText)).toBeInTheDocument();
   });
 
-  it('toggles notes and actions independently', async () => {
+  it('toggles notes and opens formatted statblock independently without raw actions button', async () => {
     const user = userEvent.setup();
     const noteText = 'Тактика: держится сзади';
     const actionText = 'Короткий лук: +4, 1d6+2';
@@ -240,16 +240,18 @@ describe('CombatTrackerView turn handling', () => {
       state({ isActive: true, currentTurnIndex: 0, combatants: [combatantWithDetails] })
     );
 
+    expect(screen.queryByTitle('Действия и атаки')).not.toBeInTheDocument();
     expect(screen.queryByText(noteText)).not.toBeInTheDocument();
-    expect(screen.queryByText(actionText)).not.toBeInTheDocument();
-
-    await user.click(screen.getByTitle('Действия и атаки'));
-    expect(screen.getByText(actionText)).toBeInTheDocument();
-    expect(screen.queryByText(noteText)).not.toBeInTheDocument();
+    expect(screen.queryByText('Короткий лук')).not.toBeInTheDocument();
 
     await user.click(screen.getByTitle('Заметки'));
     expect(screen.getByText(noteText)).toBeInTheDocument();
-    expect(screen.getByText(actionText)).toBeInTheDocument();
+    expect(screen.queryByText('Короткий лук')).not.toBeInTheDocument();
+
+    await user.click(screen.getByTitle('Открыть статблок'));
+    expect(screen.getByText('Короткий лук')).toBeInTheDocument();
+    expect(screen.getByTitle('Бросить 1d6+2')).toBeInTheDocument();
+    expect(screen.getByText(noteText)).toBeInTheDocument();
   });
 
   it('labels neutral and hazard combatants distinctly in active combat', () => {

@@ -151,7 +151,76 @@ describe('Storage defaults', () => {
     const [migrated] = AppStorage.getTemplates();
     expect(migrated.notes).toBe('Держится на дистанции и использует укрытие.');
     expect(migrated.actionsAndAttacks).toContain('Короткий лук');
+    expect(migrated.statblock?.stats?.dex).toBe(14);
+    expect(migrated.englishName).toBe('Goblin');
+    expect(migrated.cr).toBe('1/4');
     expect(AppStorage.getTemplates()[0].actionsAndAttacks).toContain('Проворный побег');
+  });
+
+  it('backfills statblocks on untouched v1.1 demo templates and demo encounter without clobbering edited encounters', () => {
+    store.set(
+      'dnd_init_templates_v1',
+      JSON.stringify([
+        {
+          ...template,
+          id: 'tpl-goblin-archer',
+          name: 'Гоблин-лучник',
+          notes: 'Держится на дистанции и использует укрытие.',
+          actionsAndAttacks:
+            'Короткий лук: +4 к атаке, 1d6+2 урона.\nПроворный побег: бонусным действием Отход или Засада.',
+        },
+      ])
+    );
+    store.set(
+      'dnd_init_encounters_v1',
+      JSON.stringify([
+        {
+          id: 'enc-sample-ambush',
+          title: 'Засада на заброшенном тракте',
+          description: 'Описание',
+          tags: [],
+          difficulty: 'medium',
+          createdAt: 1,
+          updatedAt: 1,
+          monsters: [
+            {
+              id: 'enc-m-1',
+              templateId: 'tpl-goblin-archer',
+              name: 'Гоблин-лучник',
+              type: 'enemy',
+              count: 3,
+              maxHp: 7,
+              armorClass: 15,
+              initiativeModifier: 2,
+              notes: 'Сидят на уступах в укрытии (+2 к КД).',
+              actionsAndAttacks:
+                'Короткий лук: +4 к атаке, 1d6+2 урона.\nПроворный побег: бонусным действием Отход или Засада.',
+            },
+            {
+              id: 'enc-m-2',
+              templateId: 'tpl-ogre',
+              name: 'Огр-крушитель',
+              type: 'enemy',
+              count: 1,
+              maxHp: 59,
+              armorClass: 11,
+              initiativeModifier: -1,
+              notes: 'Выходит из леса.',
+              actionsAndAttacks: 'Свои кастомные действия огра',
+            },
+          ],
+        },
+      ])
+    );
+
+    const [migratedTpl] = AppStorage.getTemplates();
+    expect(migratedTpl.statblock?.alignment).toBe('Нейтрально-злой');
+    expect(migratedTpl.statblock?.actions?.length).toBeGreaterThanOrEqual(2);
+
+    const [migratedEncounter] = AppStorage.getEncounters();
+    expect(migratedEncounter.monsters[0].statblock?.skills).toBe('Скрытность +6');
+    expect(migratedEncounter.monsters[1].statblock).toBeUndefined();
+    expect(migratedEncounter.monsters[1].actionsAndAttacks).toBe('Свои кастомные действия огра');
   });
 
   it('does not overwrite a demo template whose notes were edited', () => {

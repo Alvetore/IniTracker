@@ -54,6 +54,8 @@ const LEGACY_DEFAULT_TEMPLATE_SPLITS: Record<
   },
 };
 
+const DEFAULT_TEMPLATES_BY_ID = new Map(DEFAULT_TEMPLATES.map((template) => [template.id, template]));
+
 function migrateLegacyTemplates(templates: CreatureTemplate[]): {
   templates: CreatureTemplate[];
   changed: boolean;
@@ -61,21 +63,69 @@ function migrateLegacyTemplates(templates: CreatureTemplate[]): {
   let changed = false;
   const migrated = templates.map((template) => {
     const split = LEGACY_DEFAULT_TEMPLATE_SPLITS[template.id];
-    if (
-      !split ||
-      template.actionsAndAttacks ||
-      template.notes !== split.legacyNotes
-    ) {
+    const defaultTpl = DEFAULT_TEMPLATES_BY_ID.get(template.id);
+    if (!split || !defaultTpl || template.statblock) {
       return template;
     }
+
+    const isUntouchedV10 = !template.actionsAndAttacks && template.notes === split.legacyNotes;
+    const isUntouchedV11 =
+      template.notes === split.notes && template.actionsAndAttacks === split.actionsAndAttacks;
+    if (!isUntouchedV10 && !isUntouchedV11) {
+      return template;
+    }
+
     changed = true;
     return {
       ...template,
-      notes: split.notes,
-      actionsAndAttacks: split.actionsAndAttacks,
+      name: defaultTpl.name,
+      englishName: defaultTpl.englishName,
+      edition: defaultTpl.edition,
+      cr: defaultTpl.cr,
+      maxHp: defaultTpl.maxHp,
+      armorClass: defaultTpl.armorClass,
+      initiativeModifier: defaultTpl.initiativeModifier,
+      tags: [...defaultTpl.tags],
+      notes: defaultTpl.notes,
+      actionsAndAttacks: defaultTpl.actionsAndAttacks,
+      statblock: cloneData(defaultTpl.statblock),
     };
   });
   return { templates: changed ? migrated : templates, changed };
+}
+
+function migrateLegacyEncounters(encounters: Encounter[]): {
+  encounters: Encounter[];
+  changed: boolean;
+} {
+  let changed = false;
+  const migrated = encounters.map((encounter) => {
+    if (encounter.id !== 'enc-sample-ambush') return encounter;
+    let monstersChanged = false;
+    const nextMonsters = encounter.monsters.map((monster) => {
+      if (monster.statblock || !monster.templateId) return monster;
+      const split = LEGACY_DEFAULT_TEMPLATE_SPLITS[monster.templateId];
+      const defaultTpl = DEFAULT_TEMPLATES_BY_ID.get(monster.templateId);
+      if (!split || !defaultTpl) return monster;
+
+      const hasUntouchedLegacyActions =
+        !monster.actionsAndAttacks || monster.actionsAndAttacks === split.actionsAndAttacks;
+      if (!hasUntouchedLegacyActions) return monster;
+
+      monstersChanged = true;
+      return {
+        ...monster,
+        actionsAndAttacks: defaultTpl.actionsAndAttacks,
+        statblock: cloneData(defaultTpl.statblock),
+      };
+    });
+
+    if (!monstersChanged) return encounter;
+    changed = true;
+    return { ...encounter, monsters: nextMonsters };
+  });
+
+  return { encounters: changed ? migrated : encounters, changed };
 }
 
 // Safe JSON Parse
@@ -166,7 +216,10 @@ export const Storage = {
       this.saveEncounters(defaults);
       return defaults;
     }
-    return safeParse<Encounter[]>(STORAGE_KEYS.ENCOUNTERS, []);
+    const stored = safeParse<Encounter[]>(STORAGE_KEYS.ENCOUNTERS, []);
+    const { encounters, changed } = migrateLegacyEncounters(stored);
+    if (changed) this.saveEncounters(encounters);
+    return encounters;
   },
 
   saveEncounters(encounters: Encounter[]): void {

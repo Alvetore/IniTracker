@@ -4,30 +4,45 @@ export const DEFAULT_TEMPLATES: CreatureTemplate[] = [
   {
     id: 'tpl-goblin-archer',
     name: 'Гоблин-лучник',
+    englishName: 'Goblin',
+    edition: '5e14',
+    cr: '1/4',
     type: 'enemy',
     maxHp: 7,
     armorClass: 15,
     initiativeModifier: 2,
-    tags: ['Гоблиноид', 'Стрелок'],
+    tags: ['5e14', 'Гуманоид', 'CR 1/4', 'Маленький', 'Гоблиноид', 'Стрелок'],
     notes: 'Держится на дистанции и использует укрытие.',
-    actionsAndAttacks: 'Короткий лук: +4 к атаке, 1d6+2 урона.\nПроворный побег: бонусным действием Отход или Засада.',
+    actionsAndAttacks:
+      'Действия:\nКороткий лук. Дальнобойная атака оружием: +4 к попаданию, дистанция 80/320 футов, одна цель. Попадание: 5 (1к6 + 2) колющего урона.\nСкимитар. Рукопашная атака оружием: +4 к попаданию, досягаемость 5 футов, одна цель. Попадание: 5 (1к6 + 2) рубящего урона.\n\nБонусные действия:\nПроворный побег. Гоблин может в каждом своём ходу бонусным действием совершать действие Засада или Отход.',
     statblock: {
       size: 'Маленький',
       category: 'Гуманоид',
-      speed: '30 фт.',
+      alignment: 'Нейтрально-злой',
+      hpFormula: '2d6',
+      acNote: 'кожаный доспех, щит',
+      speed: '30 футов',
       stats: { str: 8, dex: 14, con: 10, int: 10, wis: 8, cha: 8 },
       skills: 'Скрытность +6',
-      senses: 'тёмное зрение 60 фт., пассивное Восприятие 9',
+      senses: 'тёмное зрение 60 футов, пассивное Восприятие 9',
+      languages: 'Общий, Гоблинский',
       actions: [
         {
           name: 'Короткий лук',
-          description: 'Дальнобойная атака оружием: +4 к попаданию, дистанция 80/320 фт., одна цель. Попадание: 5 (1d6+2) колющего урона.',
+          description:
+            'Дальнобойная атака оружием: +4 к попаданию, дистанция 80/320 футов, одна цель. Попадание: 5 (1к6 + 2) колющего урона.',
+        },
+        {
+          name: 'Скимитар',
+          description:
+            'Рукопашная атака оружием: +4 к попаданию, досягаемость 5 футов, одна цель. Попадание: 5 (1к6 + 2) рубящего урона.',
         },
       ],
       bonusActions: [
         {
           name: 'Проворный побег',
-          description: 'Бонусным действием совершает Отход или Засаду.',
+          description:
+            'Гоблин может в каждом своём ходу бонусным действием совершать действие Засада или Отход.',
         },
       ],
     },
@@ -36,26 +51,40 @@ export const DEFAULT_TEMPLATES: CreatureTemplate[] = [
   {
     id: 'tpl-skeleton',
     name: 'Скелет-воин',
+    englishName: 'Skeleton',
+    edition: '5e14',
+    cr: '1/4',
     type: 'enemy',
     maxHp: 13,
     armorClass: 13,
     initiativeModifier: 2,
-    tags: ['Нежить', 'Пехота'],
+    tags: ['5e14', 'Нежить', 'CR 1/4', 'Средний', 'Пехота'],
     notes: 'Нежить. Уязвим к дробящему урону, иммунитет к яду.',
-    actionsAndAttacks: 'Короткий меч: +4 к атаке, 1d6+2 колющего урона.',
+    actionsAndAttacks:
+      'Действия:\nКороткий меч. Рукопашная атака оружием: +4 к попаданию, досягаемость 5 футов, одна цель. Попадание: 5 (1к6 + 2) колющего урона.\nКороткий лук. Дальнобойная атака оружием: +4 к попаданию, дистанция 80/320 футов, одна цель. Попадание: 5 (1к6 + 2) колющего урона.',
     statblock: {
       size: 'Средний',
       category: 'Нежить',
-      speed: '30 фт.',
+      alignment: 'Законно-злой',
+      hpFormula: '2d8+4',
+      acNote: 'обломки доспехов',
+      speed: '30 футов',
       stats: { str: 10, dex: 14, con: 15, int: 6, wis: 8, cha: 5 },
       damageVulnerabilities: 'дробящий',
       damageImmunities: 'яд',
       conditionImmunities: 'истощение, отравление',
-      senses: 'тёмное зрение 60 фт., пассивное Восприятие 9',
+      senses: 'тёмное зрение 60 футов, пассивное Восприятие 9',
+      languages: 'понимает все языки, известные при жизни, но не говорит',
       actions: [
         {
           name: 'Короткий меч',
-          description: 'Рукопашная атака оружием: +4 к попаданию, досягаемость 5 фт., одна цель. Попадание: 5 (1d6+2) колющего урона.',
+          description:
+            'Рукопашная атака оружием: +4 к попаданию, досягаемость 5 футов, одна цель. Попадание: 5 (1к6 + 2) колющего урона.',
+        },
+        {
+          name: 'Короткий лук',
+          description:
+            'Дальнобойная атака оружием: +4 к попаданию, дистанция 80/320 футов, одна цель. Попадание: 5 (1к6 + 2) колющего урона.',
         },
       ],
     },
@@ -64,27 +93,37 @@ export const DEFAULT_TEMPLATES: CreatureTemplate[] = [
   {
     id: 'tpl-ogre',
     name: 'Огр-крушитель',
+    englishName: 'Ogre',
+    edition: '5e14',
+    cr: '2',
     type: 'enemy',
     maxHp: 59,
     armorClass: 11,
     initiativeModifier: -1,
-    tags: ['Великан', 'Босс/Танк'],
+    tags: ['5e14', 'Великан', 'CR 2', 'Большой', 'Босс/Танк'],
     notes: 'Атакует ближайшую цель, ломает укрытия.',
-    actionsAndAttacks: 'Большая дубина: +6 к атаке, 2d8+4 дробящего урона.\nРазмашистый удар по области.',
+    actionsAndAttacks:
+      'Действия:\nПалица. Рукопашная атака оружием: +6 к попаданию, досягаемость 5 футов, одна цель. Попадание: 13 (2к8 + 4) дробящего урона.\nМетательное копьё. Рукопашная или дальнобойная атака оружием: +6 к попаданию, досягаемость 5 футов или дистанция 30/120 футов, одна цель. Попадание: 11 (2к6 + 4) колющего урона.',
     statblock: {
       size: 'Большой',
       category: 'Великан',
-      speed: '40 фт.',
+      alignment: 'Хаотично-злой',
+      hpFormula: '7d10+21',
+      acNote: 'шкурный доспех',
+      speed: '40 футов',
       stats: { str: 19, dex: 8, con: 16, int: 5, wis: 7, cha: 7 },
-      senses: 'тёмное зрение 60 фт., пассивное Восприятие 8',
+      senses: 'тёмное зрение 60 футов, пассивное Восприятие 8',
+      languages: 'Общий, Великаний',
       actions: [
         {
-          name: 'Большая дубина',
-          description: 'Рукопашная атака оружием: +6 к попаданию, досягаемость 5 фт., одна цель. Попадание: 13 (2d8+4) дробящего урона.',
+          name: 'Палица',
+          description:
+            'Рукопашная атака оружием: +6 к попаданию, досягаемость 5 футов, одна цель. Попадание: 13 (2к8 + 4) дробящего урона.',
         },
         {
-          name: 'Размашистый удар по области',
-          description: 'Все существа в пределах 5 фт. должны преуспеть в спасброске Ловкости Сл 14, иначе получат 9 (2d8) дробящего урона и будут сбиты с ног.',
+          name: 'Метательное копьё',
+          description:
+            'Рукопашная или дальнобойная атака оружием: +6 к попаданию, досягаемость 5 футов или дистанция 30/120 футов, одна цель. Попадание: 11 (2к6 + 4) колющего урона.',
         },
       ],
     },
@@ -93,30 +132,33 @@ export const DEFAULT_TEMPLATES: CreatureTemplate[] = [
   {
     id: 'tpl-guard-ally',
     name: 'Городской стражник',
+    englishName: 'Guard',
+    edition: '5e14',
+    cr: '1/8',
     type: 'ally',
-    maxHp: 16,
+    maxHp: 11,
     armorClass: 16,
     initiativeModifier: 1,
-    tags: ['Гуманоид', 'Союзник'],
+    tags: ['5e14', 'Гуманоид', 'CR 1/8', 'Средний', 'Союзник'],
     notes: 'Держит строй и защищает союзников.',
-    actionsAndAttacks: 'Копье: +3 к атаке, 1d6+1 колющего урона.\nСтена щитов.',
+    actionsAndAttacks:
+      'Действия:\nКопьё. Рукопашная или дальнобойная атака оружием: +3 к попаданию, досягаемость 5 футов или дистанция 20/60 футов, одна цель. Попадание: 4 (1к6 + 1) колющего урона, или 5 (1к8 + 1) колющего урона, если используется двумя руками для совершения рукопашной атаки.',
     statblock: {
       size: 'Средний',
       category: 'Гуманоид',
-      speed: '30 фт.',
+      alignment: 'Законно-добрый',
+      hpFormula: '2d8+2',
+      acNote: 'кольчужная рубаха, щит',
+      speed: '30 футов',
       stats: { str: 13, dex: 12, con: 12, int: 10, wis: 11, cha: 10 },
       skills: 'Восприятие +2',
       senses: 'пассивное Восприятие 12',
+      languages: 'Общий',
       actions: [
         {
           name: 'Копьё',
-          description: 'Рукопашная или дальнобойная атака оружием: +3 к попаданию, досягаемость 5 фт. или дистанция 20/60 фт., одна цель. Попадание: 4 (1d6+1) колющего урона.',
-        },
-      ],
-      reactions: [
-        {
-          name: 'Стена щитов',
-          description: 'Реакцией даёт +2 к КД союзнику в пределах 5 фт. от одной атаки.',
+          description:
+            'Рукопашная или дальнобойная атака оружием: +3 к попаданию, досягаемость 5 футов или дистанция 20/60 футов, одна цель. Попадание: 4 (1к6 + 1) колющего урона, или 5 (1к8 + 1) колющего урона, если используется двумя руками для совершения рукопашной атаки.',
         },
       ],
     },
@@ -175,6 +217,8 @@ export const DEFAULT_PARTY: PartyMember[] = [
   },
 ];
 
+const [defaultGoblinArcher, , defaultOgre] = DEFAULT_TEMPLATES;
+
 export const DEFAULT_ENCOUNTERS: Encounter[] = [
   {
     id: 'enc-sample-ambush',
@@ -188,27 +232,29 @@ export const DEFAULT_ENCOUNTERS: Encounter[] = [
     monsters: [
       {
         id: 'enc-m-1',
-        templateId: 'tpl-goblin-archer',
-        name: 'Гоблин-лучник',
-        type: 'enemy',
+        templateId: defaultGoblinArcher.id,
+        name: defaultGoblinArcher.name,
+        type: defaultGoblinArcher.type,
         count: 3,
-        maxHp: 7,
-        armorClass: 15,
-        initiativeModifier: 2,
+        maxHp: defaultGoblinArcher.maxHp,
+        armorClass: defaultGoblinArcher.armorClass,
+        initiativeModifier: defaultGoblinArcher.initiativeModifier,
         notes: 'Сидят на уступах в укрытии (+2 к КД).',
-        actionsAndAttacks: 'Короткий лук: +4 к атаке, 1d6+2 урона.\nПроворный побег: бонусным действием Отход или Засада.',
+        actionsAndAttacks: defaultGoblinArcher.actionsAndAttacks,
+        statblock: defaultGoblinArcher.statblock,
       },
       {
         id: 'enc-m-2',
-        templateId: 'tpl-ogre',
-        name: 'Огр-крушитель',
-        type: 'enemy',
+        templateId: defaultOgre.id,
+        name: defaultOgre.name,
+        type: defaultOgre.type,
         count: 1,
-        maxHp: 59,
-        armorClass: 11,
-        initiativeModifier: -1,
+        maxHp: defaultOgre.maxHp,
+        armorClass: defaultOgre.armorClass,
+        initiativeModifier: defaultOgre.initiativeModifier,
         notes: 'Выходит из леса на 2-й раунд, ломая деревья.',
-        actionsAndAttacks: 'Большая дубина: +6 к атаке, 2d8+4 дробящего урона.\nРазмашистый удар по области.',
+        actionsAndAttacks: defaultOgre.actionsAndAttacks,
+        statblock: defaultOgre.statblock,
       },
     ],
   },

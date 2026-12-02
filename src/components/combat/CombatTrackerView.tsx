@@ -56,7 +56,6 @@ import {
   FileText,
   Pencil,
   ArrowUpDown,
-  Swords,
   BookOpen,
 } from 'lucide-react';
 
@@ -106,7 +105,6 @@ export const CombatTrackerView: React.FC<Props> = ({
   const [showDefeated, setShowDefeated] = useState(true);
   const [showLog, setShowLog] = useState(false);
   const [notesToggleOverrides, setNotesToggleOverrides] = useState<Record<string, boolean>>({});
-  const [actionsToggleOverrides, setActionsToggleOverrides] = useState<Record<string, boolean>>({});
 
   // Statblock inspector state
   const [inspectedCombatantId, setInspectedCombatantId] = useState<string | null>(null);
@@ -380,12 +378,6 @@ export const CombatTrackerView: React.FC<Props> = ({
       delete next[id];
       return next;
     });
-    setActionsToggleOverrides((previous) => {
-      if (!(id in previous)) return previous;
-      const next = { ...previous };
-      delete next[id];
-      return next;
-    });
   };
 
   // Next Turn
@@ -413,7 +405,6 @@ export const CombatTrackerView: React.FC<Props> = ({
   const handleClearCombatants = () => {
     if (confirm('Очистить список участников боя?')) {
       setNotesToggleOverrides({});
-      setActionsToggleOverrides({});
       onUpdateCombatState(null);
     }
   };
@@ -1036,7 +1027,6 @@ export const CombatTrackerView: React.FC<Props> = ({
               );
               const notesOpen =
                 notesToggleOverrides[combatant.id] ?? Boolean(combatant.notesVisibleByDefault);
-              const actionsOpen = actionsToggleOverrides[combatant.id] ?? false;
               const hpPercent = Math.max(
                 0,
                 Math.min(100, (combatant.hp.current / combatant.hp.max) * 100)
@@ -1330,26 +1320,6 @@ export const CombatTrackerView: React.FC<Props> = ({
                           </button>
                         )}
 
-                        {combatant.actionsAndAttacks && (
-                          <button
-                            onClick={() =>
-                              setActionsToggleOverrides((previous) => ({
-                                ...previous,
-                                [combatant.id]: !actionsOpen,
-                              }))
-                            }
-                            aria-label="Действия и атаки"
-                            className={`p-2 min-[390px]:p-2.5 rounded-lg text-xs transition ${
-                              actionsOpen
-                                ? 'bg-rose-500/20 text-rose-300'
-                                : 'text-slate-500 hover:text-slate-300 bg-slate-900 sm:bg-transparent'
-                            }`}
-                            title="Действия и атаки"
-                          >
-                            <Swords className="w-4 h-4" />
-                          </button>
-                        )}
-
                         {combatant.notes && (
                           <button
                             onClick={() =>
@@ -1412,15 +1382,6 @@ export const CombatTrackerView: React.FC<Props> = ({
                     </div>
                   )}
 
-                  {/* Expanded actions & attacks */}
-                  {actionsOpen && combatant.actionsAndAttacks && (
-                    <div className="px-5 pb-4 pt-1 border-t border-slate-800/80 bg-rose-950/10 rounded-b-2xl text-xs text-slate-300 font-mono whitespace-pre-line max-h-48 sm:max-h-72 overflow-y-auto">
-                      <span className="text-[10px] uppercase font-bold text-rose-300/90 block mb-1">
-                        Действия и атаки:
-                      </span>
-                      {combatant.actionsAndAttacks}
-                    </div>
-                  )}
                 </div>
               );
             })}
