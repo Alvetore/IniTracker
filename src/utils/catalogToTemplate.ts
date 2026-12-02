@@ -1,5 +1,6 @@
 import { CreatureTemplate } from '../types';
 import { CatalogMonster } from '../types/bestiary';
+import { extractStatblockFromCatalogMonster } from './statblock';
 
 /**
  * Convert a CatalogMonster directly into a CreatureTemplate for the user's personal bestiary.
@@ -26,6 +27,7 @@ export function convertCatalogMonsterToTemplate(monster: CatalogMonster): Creatu
 
   return {
     id: `tpl-${monster.edition}-${monster.id}-${Date.now().toString(36)}`,
+    catalogId: monster.id,
     name: monster.name,
     englishName: monster.englishName,
     type,
@@ -42,6 +44,7 @@ export function convertCatalogMonsterToTemplate(monster: CatalogMonster): Creatu
     ],
     notes: '',
     actionsAndAttacks: actionsAndAttacks || undefined,
+    statblock: extractStatblockFromCatalogMonster(monster),
     cr: monster.cr,
     edition: monster.edition,
     sourceUrl: monster.sourceUrl,

@@ -132,6 +132,7 @@ export const Header: React.FC<Props> = ({
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               onClick={onOpenThemeModal}
+              aria-label="Выбрать тему оформления"
               className="p-2.5 sm:px-3 sm:py-2 bg-slate-900 hover:bg-slate-800 text-purple-300 border border-slate-800 hover:border-purple-500/50 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow"
               title="Выбрать визуальную тему оформления"
             >
@@ -141,6 +142,7 @@ export const Header: React.FC<Props> = ({
 
             <button
               onClick={onOpenDiceRoller}
+              aria-label="Открыть дайс-роллер"
               className="p-2.5 sm:px-3 sm:py-2 bg-slate-900 hover:bg-slate-800 text-amber-400 border border-slate-800 hover:border-slate-700 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow"
               title="Открыть дайс-роллер"
             >
@@ -150,6 +152,7 @@ export const Header: React.FC<Props> = ({
 
             <button
               onClick={onOpenDataModal}
+              aria-label="Экспорт, импорт и резервная копия"
               className="p-2.5 sm:px-3 sm:py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 hover:border-slate-700 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow"
               title="Экспорт, импорт и резервная копия"
             >

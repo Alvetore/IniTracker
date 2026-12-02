@@ -122,6 +122,21 @@ describe('applyNextTurn', () => {
     });
     expect(applyNextTurn(everyone)).toBe(everyone);
   });
+
+  it('preserves more than 50 combat log entries up to the 200 entry limit', () => {
+    const a = combatant({ id: 'a', name: 'А' });
+    const b = combatant({ id: 'b', name: 'Б' });
+    const existingLog = Array.from({ length: 80 }, (_, index) => ({
+      id: `log-${index}`,
+      timestamp: '00:00',
+      round: 1,
+      message: `Запись ${index}`,
+      type: 'system' as const,
+    }));
+
+    const next = applyNextTurn(state({ combatants: [a, b], currentTurnIndex: 0, log: existingLog }));
+    expect(next.log.length).toBe(81);
+  });
 });
 
 describe('applyPrevTurn', () => {
@@ -165,6 +180,20 @@ describe('applyPrevTurn', () => {
 
     expect(prev.currentTurnIndex).toBe(1);
     expect(prev.round).toBe(2);
+  });
+
+  it('skips defeated NPCs and stays at round 1 turn 0 without history', () => {
+    const a = combatant({ id: 'a', name: 'А' });
+    const dead = combatant({ id: 'dead', name: 'Поверженный', isDefeated: true });
+    const b = combatant({ id: 'b', name: 'Б' });
+
+    const prevSkippingDead = applyPrevTurn(
+      state({ combatants: [a, dead, b], currentTurnIndex: 2, round: 2 })
+    );
+    expect(prevSkippingDead.currentTurnIndex).toBe(0);
+
+    const atStart = state({ combatants: [a, b], currentTurnIndex: 0, round: 1 });
+    expect(applyPrevTurn(atStart)).toBe(atStart);
   });
 });
 

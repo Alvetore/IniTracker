@@ -1,4 +1,5 @@
-import { Combatant } from '../types';
+import { Combatant, CreatureTemplate, DiceSystem, Encounter } from '../types';
+import { rollInitiativeForSystem } from './dice';
 
 /**
  * Sorts combatants by initiative descending.
@@ -94,4 +95,107 @@ export function findNextTurn(
   }
 
   return null;
+}
+
+/**
+ * Finds the highest numeric suffix already used by combatants sharing `baseName`
+ * so reinforcements or additional copies keep distinct numbers (1, 2, 3...).
+ */
+export function getMaxExistingCombatantNumber(
+  combatants: Combatant[],
+  baseName: string
+): number {
+  const trimmed = baseName.trim();
+  if (!trimmed) return 0;
+  const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(`^${escaped}(?:\\s+(\\d+))?$`, 'i');
+  let maxNumber = 0;
+  for (const combatant of combatants) {
+    const match = combatant.name.trim().match(pattern);
+    if (!match) continue;
+    const number = match[1] ? parseInt(match[1], 10) : 1;
+    if (Number.isFinite(number)) {
+      maxNumber = Math.max(maxNumber, number);
+    }
+  }
+  return maxNumber;
+}
+
+export function findPrevTurn(
+  combatants: Combatant[],
+  currentTurnIndex: number,
+  currentRound: number
+): { index: number; round: number } | null {
+  const total = combatants.length;
+  if (total === 0) return null;
+
+  let index = Math.min(Math.max(currentTurnIndex, 0), total - 1);
+  let round = Math.max(1, currentRound);
+
+  for (let step = 0; step < total; step += 1) {
+    index -= 1;
+    if (index < 0) {
+      if (round <= 1) return null;
+      index = total - 1;
+      round -= 1;
+    }
+    if (isCombatantEligibleForTurn(combatants[index])) {
+      return { index, round };
+    }
+  }
+
+  return null;
+}
+
+export function createCombatantsFromEncounter(
+  encounter: Encounter,
+  templates: CreatureTemplate[],
+  diceSystem: DiceSystem,
+  existingCombatants: Combatant[] = [],
+  idPrefix: string = 'enc-m'
+): Combatant[] {
+  const created: Combatant[] = [];
+  const allCombatants = [...existingCombatants];
+
+  for (const monster of encounter.monsters) {
+    const linkedTemplate = monster.templateId
+      ? templates.find((template) => template.id === monster.templateId)
+      : undefined;
+    const baseName = monster.name.trim();
+    const maxExistingNumber = getMaxExistingCombatantNumber(allCombatants, baseName);
+
+    for (let i = 1; i <= monster.count; i += 1) {
+      const num = maxExistingNumber + i;
+      const name = maxExistingNumber > 0 || monster.count > 1 ? `${baseName} ${num}` : baseName;
+      const { total: initVal } = rollInitiativeForSystem(diceSystem, monster.initiativeModifier);
+
+      const combatant: Combatant = {
+        id: `${idPrefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${i}`,
+        name,
+        type: monster.type,
+        initiative: initVal,
+        initiativeModifier: monster.initiativeModifier,
+        hp: {
+          current: monster.maxHp,
+          max: monster.maxHp,
+          temp: 0,
+        },
+        armorClass: monster.armorClass,
+        conditions: [],
+        notes: monster.notes || '',
+        actionsAndAttacks: monster.actionsAndAttacks || linkedTemplate?.actionsAndAttacks,
+        statblock: monster.statblock || linkedTemplate?.statblock,
+        catalogId: monster.catalogId || linkedTemplate?.catalogId,
+        sourceUrl: linkedTemplate?.sourceUrl,
+        notesVisibleByDefault: Boolean(linkedTemplate?.notesVisibleByDefault),
+        isDefeated: false,
+        isDelayed: false,
+        templateId: monster.templateId,
+      };
+      created.push(combatant);
+      allCombatants.push(combatant);
+    }
+  }
+
+  return created;
 }

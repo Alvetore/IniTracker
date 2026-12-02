@@ -104,4 +104,16 @@ describe('EditCombatantModal', () => {
       })
     );
   });
+
+  it('allows entering a negative initiative without snapping back to zero', async () => {
+    const user = userEvent.setup();
+    const { onSave } = renderModal();
+
+    const initInput = screen.getByLabelText('Текущая инициатива');
+    await user.clear(initInput);
+    await user.type(initInput, '-2');
+    await user.click(screen.getByRole('button', { name: /Сохранить изменения/ }));
+
+    expect(onSave).toHaveBeenCalledWith('c-1', expect.objectContaining({ initiative: -2 }));
+  });
 });

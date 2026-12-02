@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findMonsterByUrlOrSlug } from './monsterParser';
+import { findMonsterByUrlOrSlug, parseMonsterFromText } from './monsterParser';
 
 describe('findMonsterByUrlOrSlug', () => {
   it('finds an exact 5e14 catalog URL', async () => {
@@ -48,5 +48,15 @@ describe('findMonsterByUrlOrSlug', () => {
     expect(
       await findMonsterByUrlOrSlug('https://5e14.dnd.su/bestiary/unknown-monster/')
     ).toBeNull();
+  });
+});
+
+describe('parseMonsterFromText', () => {
+  it('does not mistake English words containing "ac" or Russian words containing category substrings', () => {
+    const parsed = parseMonsterFromText(
+      'Снежный волк\nActions\nMelee Weapon Attack: +4 to hit, reach 5 ft. Охраняет трофея.'
+    );
+    expect(parsed.armorClass).toBe(12);
+    expect(parsed.tags).not.toContain('Фея');
   });
 });

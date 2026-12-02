@@ -26,10 +26,13 @@ const monster: CatalogMonster = {
 };
 
 describe('convertCatalogMonsterToTemplate', () => {
-  it('puts the statblock into actions instead of the DM notes', () => {
+  it('puts the statblock into actions instead of the DM notes and preserves structured statblock', () => {
     const template = convertCatalogMonsterToTemplate(monster);
 
     expect(template.notes).toBe('');
+    expect(template.catalogId).toBe('5e24-test-goblin');
+    expect(template.statblock?.speed).toBe('30 футов');
+    expect(template.statblock?.actions).toEqual(monster.actions);
     expect(template.actionsAndAttacks).toContain('Черты:');
     expect(template.actionsAndAttacks).toContain('Ловкий побег');
     expect(template.actionsAndAttacks).toContain('Действия:');

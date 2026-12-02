@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CreatureTemplate, CreatureType } from '../../types';
 import { useDialogAccessibility } from '../../utils/useDialogAccessibility';
+import { NumericInput } from '../common/NumericInput';
 import { X, Plus, Sparkles, Shield, Heart, Zap, Tag } from 'lucide-react';
 
 interface Props {
@@ -121,6 +122,7 @@ export const TemplateFormModal: React.FC<Props> = ({
 
     const templateToSave: CreatureTemplate = {
       id: initialTemplate ? initialTemplate.id : `tpl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      catalogId: initialTemplate?.catalogId,
       name: name.trim(),
       englishName: englishName.trim() || undefined,
       type,
@@ -130,6 +132,7 @@ export const TemplateFormModal: React.FC<Props> = ({
       tags,
       notes: notes.trim(),
       actionsAndAttacks: actionsAndAttacks.trim() || undefined,
+      statblock: initialTemplate?.statblock,
       notesVisibleByDefault,
       cr: cr.trim() || undefined,
       edition: edition !== 'custom' ? edition : undefined,
@@ -260,11 +263,10 @@ export const TemplateFormModal: React.FC<Props> = ({
                 >
                   -5
                 </button>
-                <input
-                  type="number"
-                  min="1"
+                <NumericInput
+                  min={1}
                   value={maxHp}
-                  onChange={(e) => setMaxHp(Math.max(1, parseInt(e.target.value) || 1))}
+                  onChange={setMaxHp}
                   className="min-w-0 flex-1 bg-slate-900 border border-slate-700 py-2 text-center text-white font-bold focus:outline-none focus:border-rose-500 text-sm"
                 />
                 <button
@@ -304,10 +306,9 @@ export const TemplateFormModal: React.FC<Props> = ({
                 >
                   -1
                 </button>
-                <input
-                  type="number"
+                <NumericInput
                   value={initiativeModifier}
-                  onChange={(e) => setInitiativeModifier(parseInt(e.target.value) || 0)}
+                  onChange={setInitiativeModifier}
                   className="min-w-0 flex-1 bg-slate-900 border border-slate-700 py-2 text-center text-white font-bold focus:outline-none focus:border-amber-500 text-sm"
                 />
                 <button

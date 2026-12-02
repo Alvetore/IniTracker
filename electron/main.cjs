@@ -1,5 +1,11 @@
-const { app, BrowserWindow, Menu } = require('electron');
+const { app, BrowserWindow, Menu, shell } = require('electron');
 const path = require('path');
+
+function openSafeExternal(url) {
+  if (/^https?:\/\//i.test(url)) {
+    void shell.openExternal(url);
+  }
+}
 
 // Headless check used by tooling: loads the built app and exits with the page title.
 const isSmokeRun = process.argv.includes('--smoke');
@@ -33,6 +39,18 @@ if (!gotLock) {
         nodeIntegration: false,
         sandbox: true,
       },
+    });
+
+    win.webContents.setWindowOpenHandler(({ url }) => {
+      openSafeExternal(url);
+      return { action: 'deny' };
+    });
+
+    win.webContents.on('will-navigate', (event, url) => {
+      if (!url.startsWith('file://')) {
+        event.preventDefault();
+        openSafeExternal(url);
+      }
     });
 
     win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));

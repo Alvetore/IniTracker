@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Combatant, CreatureType, DiceSystem } from '../../types';
 import { rollInitiativeForSystem } from '../../utils/dice';
 import { useDialogAccessibility } from '../../utils/useDialogAccessibility';
+import { NumericInput } from '../common/NumericInput';
 import { X, UserCheck, Shield, Heart, Zap, Dices, FileText, Check, Swords } from 'lucide-react';
 
 interface Props {
@@ -186,10 +187,9 @@ export const EditCombatantModal: React.FC<Props> = ({
                   Текущая инициатива:
                 </label>
                 <div className="flex items-center gap-1.5">
-                  <input
-                    type="number"
+                  <NumericInput
                     value={initiative}
-                    onChange={(e) => setInitiative(parseInt(e.target.value) || 0)}
+                    onChange={setInitiative}
                     aria-label="Текущая инициатива"
                     className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-center text-lg font-bold text-white focus:outline-none focus:border-amber-500"
                   />
@@ -208,10 +208,9 @@ export const EditCombatantModal: React.FC<Props> = ({
                 <label className="block text-[11px] text-slate-400 mb-1">
                   Модификатор инициативы:
                 </label>
-                <input
-                  type="number"
+                <NumericInput
                   value={initiativeModifier}
-                  onChange={(e) => setInitiativeModifier(parseInt(e.target.value) || 0)}
+                  onChange={setInitiativeModifier}
                   aria-label="Модификатор инициативы"
                   className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-center text-sm font-semibold text-white focus:outline-none focus:border-amber-500"
                 />
@@ -225,10 +224,9 @@ export const EditCombatantModal: React.FC<Props> = ({
               <label className="text-[11px] font-semibold text-rose-400 flex items-center gap-1 mb-1">
                 <Heart className="w-3 h-3" /> Тек. HP
               </label>
-              <input
-                type="number"
+              <NumericInput
                 value={currentHp}
-                onChange={(e) => setCurrentHp(parseInt(e.target.value) || 0)}
+                onChange={setCurrentHp}
                 aria-label="Текущие HP"
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2 py-1.5 text-center font-bold text-white text-sm focus:outline-none focus:border-rose-500"
               />
@@ -238,11 +236,10 @@ export const EditCombatantModal: React.FC<Props> = ({
               <label className="text-[11px] font-semibold text-slate-400 block mb-1 text-center">
                 Макс. HP
               </label>
-              <input
-                type="number"
+              <NumericInput
                 value={maxHp}
-                min="1"
-                onChange={(e) => setMaxHp(parseInt(e.target.value) || 1)}
+                min={1}
+                onChange={setMaxHp}
                 aria-label="Максимальные HP"
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2 py-1.5 text-center font-bold text-white text-sm focus:outline-none focus:border-amber-500"
               />
@@ -266,11 +263,10 @@ export const EditCombatantModal: React.FC<Props> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
             <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5">
               <span className="text-[11px] text-cyan-400 font-semibold whitespace-nowrap">Врем. HP:</span>
-              <input
-                type="number"
+              <NumericInput
                 value={tempHp}
-                min="0"
-                onChange={(e) => setTempHp(Math.max(0, parseInt(e.target.value) || 0))}
+                min={0}
+                onChange={setTempHp}
                 aria-label="Временные HP"
                 className="w-full bg-transparent text-center font-bold text-white text-xs focus:outline-none"
               />

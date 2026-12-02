@@ -38,6 +38,67 @@ function optionalString(value: unknown, path: string, errors: string[]): void {
   if (value !== undefined && !isString(value)) pushError(errors, path, 'ожидалась строка');
 }
 
+function validateStatblockEntries(value: unknown, path: string, errors: string[]): void {
+  if (!Array.isArray(value)) {
+    pushError(errors, path, 'ожидался массив');
+    return;
+  }
+  value.forEach((entry, index) => {
+    const entryPath = `${path}[${index}]`;
+    if (!isObject(entry)) {
+      pushError(errors, entryPath, 'ожидался объект');
+      return;
+    }
+    requireString(entry.name, `${entryPath}.name`, errors);
+    requireString(entry.description, `${entryPath}.description`, errors);
+  });
+}
+
+function validateStatblock(value: unknown, path: string, errors: string[]): void {
+  if (!isObject(value)) {
+    pushError(errors, path, 'ожидался объект');
+    return;
+  }
+
+  const optionalStrings = [
+    'size',
+    'category',
+    'alignment',
+    'hpFormula',
+    'acNote',
+    'speed',
+    'savingThrows',
+    'skills',
+    'damageVulnerabilities',
+    'damageResistances',
+    'damageImmunities',
+    'conditionImmunities',
+    'senses',
+    'languages',
+  ];
+  for (const key of optionalStrings) {
+    optionalString(value[key], `${path}.${key}`, errors);
+  }
+
+  if (value.stats !== undefined) {
+    if (!isObject(value.stats)) {
+      pushError(errors, `${path}.stats`, 'ожидался объект');
+    } else {
+      for (const stat of ['str', 'dex', 'con', 'int', 'wis', 'cha']) {
+        if (!isFiniteNumber(value.stats[stat])) {
+          pushError(errors, `${path}.stats.${stat}`, 'ожидалось число');
+        }
+      }
+    }
+  }
+
+  for (const section of ['traits', 'actions', 'bonusActions', 'reactions', 'legendaryActions']) {
+    if (value[section] !== undefined) {
+      validateStatblockEntries(value[section], `${path}.${section}`, errors);
+    }
+  }
+}
+
 function validateTemplates(value: unknown, errors: string[]): void {
   if (!Array.isArray(value)) {
     pushError(errors, 'templates', 'ожидался массив');
@@ -72,9 +133,13 @@ function validateTemplates(value: unknown, errors: string[]): void {
     if (!isFiniteNumber(item.createdAt)) {
       pushError(errors, `${path}.createdAt`, 'ожидалось число');
     }
+    optionalString(item.catalogId, `${path}.catalogId`, errors);
     optionalString(item.englishName, `${path}.englishName`, errors);
     optionalString(item.cr, `${path}.cr`, errors);
     optionalString(item.actionsAndAttacks, `${path}.actionsAndAttacks`, errors);
+    if (item.statblock !== undefined) {
+      validateStatblock(item.statblock, `${path}.statblock`, errors);
+    }
     optionalString(item.sourceUrl, `${path}.sourceUrl`, errors);
     if (
       isString(item.sourceUrl) &&
@@ -111,8 +176,8 @@ function validateParty(value: unknown, errors: string[]): void {
     if (!isFiniteNumber(item.maxHp) || item.maxHp <= 0) {
       pushError(errors, `${path}.maxHp`, 'ожидалось положительное число');
     }
-    if (!isFiniteNumber(item.currentHp)) {
-      pushError(errors, `${path}.currentHp`, 'ожидалось число');
+    if (!isFiniteNumber(item.currentHp) || item.currentHp < 0) {
+      pushError(errors, `${path}.currentHp`, 'ожидалось неотрицательное число');
     }
     if (!isArmorClass(item.armorClass)) {
       pushError(errors, `${path}.armorClass`, 'ожидалась строка или число');
@@ -193,8 +258,12 @@ function validateEncounters(value: unknown, errors: string[]): void {
         pushError(errors, `${monsterPath}.initiativeModifier`, 'ожидалось число');
       }
       optionalString(monster.templateId, `${monsterPath}.templateId`, errors);
+      optionalString(monster.catalogId, `${monsterPath}.catalogId`, errors);
       optionalString(monster.notes, `${monsterPath}.notes`, errors);
       optionalString(monster.actionsAndAttacks, `${monsterPath}.actionsAndAttacks`, errors);
+      if (monster.statblock !== undefined) {
+        validateStatblock(monster.statblock, `${monsterPath}.statblock`, errors);
+      }
     });
   });
 }
@@ -275,6 +344,18 @@ function validateCombatants(value: unknown, errors: string[]): void {
     }
     requireString(combatant.notes, `${path}.notes`, errors);
     optionalString(combatant.actionsAndAttacks, `${path}.actionsAndAttacks`, errors);
+    if (combatant.statblock !== undefined) {
+      validateStatblock(combatant.statblock, `${path}.statblock`, errors);
+    }
+    optionalString(combatant.catalogId, `${path}.catalogId`, errors);
+    optionalString(combatant.sourceUrl, `${path}.sourceUrl`, errors);
+    if (
+      isString(combatant.sourceUrl) &&
+      combatant.sourceUrl.trim() !== '' &&
+      !/^https?:\/\//i.test(combatant.sourceUrl)
+    ) {
+      pushError(errors, `${path}.sourceUrl`, 'ожидалась http(s)-ссылка');
+    }
     if (typeof combatant.isDefeated !== 'boolean') {
       pushError(errors, `${path}.isDefeated`, 'ожидалось boolean');
     }
@@ -342,11 +423,11 @@ function validateActiveCombat(value: unknown, errors: string[]): void {
   if (typeof value.isActive !== 'boolean') {
     pushError(errors, 'activeCombat.isActive', 'ожидалось boolean');
   }
-  if (!isFiniteNumber(value.round)) {
-    pushError(errors, 'activeCombat.round', 'ожидалось число');
+  if (!isFiniteNumber(value.round) || value.round < 1) {
+    pushError(errors, 'activeCombat.round', 'ожидалось число >= 1');
   }
-  if (!isFiniteNumber(value.currentTurnIndex)) {
-    pushError(errors, 'activeCombat.currentTurnIndex', 'ожидалось число');
+  if (!isFiniteNumber(value.currentTurnIndex) || value.currentTurnIndex < 0) {
+    pushError(errors, 'activeCombat.currentTurnIndex', 'ожидалось неотрицательное число');
   }
   if (!DICE_SYSTEMS.includes(value.diceSystem as string)) {
     pushError(errors, 'activeCombat.diceSystem', 'недопустимая система броска');

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { PartyMember } from '../../types';
 import { useDialogAccessibility } from '../../utils/useDialogAccessibility';
+import { NumericInput } from '../common/NumericInput';
 import { X, UserPlus, Heart, Shield, Zap, Eye, Palette } from 'lucide-react';
 
 interface Props {
@@ -104,7 +105,7 @@ export const PartyMemberModal: React.FC<Props> = ({
         <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-800 bg-slate-900/90">
           <div className="flex items-center gap-2.5">
             <div
-              className="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-white shadow"
+              className="avatar-solid w-8 h-8 rounded-lg flex items-center justify-center font-bold text-white shadow"
               style={{ backgroundColor: color }}
             >
               🛡️
@@ -169,12 +170,10 @@ export const PartyMemberModal: React.FC<Props> = ({
               <label className="flex items-center gap-1 text-[11px] font-semibold text-rose-400 mb-1">
                 <Heart className="w-3 h-3" /> Макс HP
               </label>
-              <input
-                type="number"
-                min="1"
+              <NumericInput
+                min={1}
                 value={maxHp}
-                onChange={(e) => {
-                  const val = Math.max(1, parseInt(e.target.value) || 1);
+                onChange={(val) => {
                   setMaxHp(val);
                   if (!initialMember) {
                     setCurrentHp(val);
@@ -193,11 +192,10 @@ export const PartyMemberModal: React.FC<Props> = ({
               >
                 <Heart className="w-3 h-3" /> Тек. HP
               </label>
-              <input
-                type="number"
-                min="0"
+              <NumericInput
+                min={0}
                 value={currentHp}
-                onChange={(e) => setCurrentHp(Math.max(0, parseInt(e.target.value) || 0))}
+                onChange={setCurrentHp}
                 className="w-full bg-slate-900 border border-slate-700 rounded-lg py-1.5 px-2 text-center text-white font-bold text-sm"
               />
             </div>
@@ -219,10 +217,9 @@ export const PartyMemberModal: React.FC<Props> = ({
               <label className="flex items-center gap-1 text-[11px] font-semibold text-amber-400 mb-1">
                 <Zap className="w-3 h-3" /> Мод. Иниц.
               </label>
-              <input
-                type="number"
+              <NumericInput
                 value={initiativeModifier}
-                onChange={(e) => setInitiativeModifier(parseInt(e.target.value) || 0)}
+                onChange={setInitiativeModifier}
                 className="w-full bg-slate-900 border border-slate-700 rounded-lg py-1.5 px-2 text-center text-white font-bold text-sm"
               />
             </div>

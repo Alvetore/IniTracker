@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { parseDiceFormula, rollDie, rollInitiativeForSystem } from './dice';
+import { parseDiceFormula, rollD20WithModifier, rollDie, rollInitiativeForSystem } from './dice';
 
 describe('rollDie', () => {
   it('returns the minimum and maximum faces for boundary random values', () => {
@@ -23,6 +23,14 @@ describe('parseDiceFormula', () => {
     expect(parseDiceFormula('d8')?.total).toBe(1);
   });
 
+  it('supports Cyrillic к notation and whitespace around modifiers', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    expect(parseDiceFormula('1к8 + 3')).toEqual({
+      total: 4,
+      text: '1к8 + 3: 1 +3 = 4',
+    });
+  });
+
   it('rejects malformed and out-of-range formulas', () => {
     expect(parseDiceFormula('abc')).toBeNull();
     expect(parseDiceFormula('0d6')).toBeNull();
@@ -44,6 +52,17 @@ describe('rollInitiativeForSystem', () => {
     expect(rollInitiativeForSystem('manual', 7)).toEqual({
       total: 7,
       rollDetails: 'Ручной ввод: 7',
+    });
+  });
+});
+
+describe('rollD20WithModifier', () => {
+  it('rolls a d20 and adds the signed modifier', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5); // 11
+    expect(rollD20WithModifier(5, 'Атака')).toEqual({
+      roll: 11,
+      total: 16,
+      text: 'Атака: d20 (11) +5 = 16',
     });
   });
 });

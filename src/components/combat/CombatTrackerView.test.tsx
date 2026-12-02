@@ -267,4 +267,43 @@ describe('CombatTrackerView turn handling', () => {
     expect(screen.getByText('Нейтрал')).toBeInTheDocument();
     expect(screen.getByText('Событие')).toBeInTheDocument();
   });
+
+  it('automatically displays the active combatant statblock panel and rolls attack/damage into the log', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const dragon = combatant({
+      id: 'dragon',
+      name: 'Огр-вожак',
+      initiative: 18,
+      statblock: {
+        speed: '40 фт.',
+        savingThrows: 'СИЛ +6',
+        damageVulnerabilities: 'огонь',
+        actions: [
+          {
+            name: 'Большая дубина',
+            description: 'Атака оружием: +6 к попаданию. Попадание: 13 (2к8 + 4) дробящего урона.',
+          },
+        ],
+      },
+    });
+    const onUpdate = renderTracker(
+      state({
+        isActive: true,
+        currentTurnIndex: 0,
+        combatants: [dragon],
+      })
+    );
+
+    expect(screen.getByText('40 фт.')).toBeInTheDocument();
+    expect(screen.getByText(/Уязвимость \(×2\)/)).toBeInTheDocument();
+    expect(screen.getByText('Большая дубина')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '2к8 + 4' }));
+
+    const updatedState = onUpdate.mock.calls[0][0] as ActiveCombatState;
+    expect(updatedState.log[0].type).toBe('roll');
+    expect(updatedState.log[0].message).toContain('Огр-вожак • Большая дубина');
+    expect(updatedState.log[0].message).toContain('2к8+4');
+  });
 });

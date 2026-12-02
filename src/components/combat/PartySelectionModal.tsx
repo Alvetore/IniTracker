@@ -164,7 +164,7 @@ export const PartySelectionModal: React.FC<Props> = ({
                     )}
 
                     <div
-                      className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0 shadow"
+                      className="avatar-solid w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0 shadow"
                       style={{ backgroundColor: hero.color || '#3b82f6' }}
                     >
                       {hero.name.charAt(0).toUpperCase()}

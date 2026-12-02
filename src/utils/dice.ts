@@ -48,8 +48,8 @@ export function rollInitiativeForSystem(system: DiceSystem, modifier: number): {
 }
 
 export function parseDiceFormula(formula: string): { total: number; text: string } | null {
-  // Supports formulas like "2d6+3", "1d20-1", "d8", "4d6"
-  const clean = formula.trim().toLowerCase().replace(/\s+/g, '');
+  // Supports formulas like "2d6+3", "1d20-1", "d8", "4d6", and Russian "2к6+3", "1к8 + 3"
+  const clean = formula.trim().toLowerCase().replace(/\s+/g, '').replace(/[кд]/g, 'd');
   const match = clean.match(/^(\d*)d(\d+)([+-]\d+)?$/);
   if (!match) return null;
 
@@ -67,5 +67,20 @@ export function parseDiceFormula(formula: string): { total: number; text: string
   return {
     total: finalTotal,
     text: `${formula}: ${rollTotal}${rollsStr} ${modStr} = ${finalTotal}`,
+  };
+}
+
+export function rollD20WithModifier(
+  modifier: number,
+  label?: string
+): { roll: number; total: number; text: string } {
+  const roll = rollDie(20);
+  const total = roll + modifier;
+  const modStr = modifier >= 0 ? `+${modifier}` : `${modifier}`;
+  const prefix = label ? `${label}: ` : '';
+  return {
+    roll,
+    total,
+    text: `${prefix}d20 (${roll}) ${modStr} = ${total}`,
   };
 }

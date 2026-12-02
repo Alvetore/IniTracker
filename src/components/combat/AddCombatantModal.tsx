@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Combatant, CreatureTemplate, CreatureType, PartyMember, DiceSystem } from '../../types';
+import { getMaxExistingCombatantNumber } from '../../utils/combatUtils';
 import { rollInitiativeForSystem } from '../../utils/dice';
 import { useDialogAccessibility } from '../../utils/useDialogAccessibility';
+import { NumericInput } from '../common/NumericInput';
 import { X, UserPlus, Plus, Zap } from 'lucide-react';
 
 interface Props {
@@ -9,6 +11,7 @@ interface Props {
   onClose: () => void;
   templates: CreatureTemplate[];
   party?: PartyMember[];
+  existingCombatants?: Combatant[];
   diceSystem: DiceSystem;
   onAddCombatants: (combatants: Combatant[]) => void;
 }
@@ -18,6 +21,7 @@ export const AddCombatantModal: React.FC<Props> = ({
   onClose,
   templates,
   party = [],
+  existingCombatants = [],
   diceSystem,
   onAddCombatants,
 }) => {
@@ -25,6 +29,7 @@ export const AddCombatantModal: React.FC<Props> = ({
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
   const [selectedPartyId, setSelectedPartyId] = useState<string>('');
   const [count, setCount] = useState<number>(1);
+  const [formError, setFormError] = useState('');
 
   // Sync selected IDs whenever modal opens or lists change
   useEffect(() => {
@@ -61,11 +66,19 @@ export const AddCombatantModal: React.FC<Props> = ({
   const [initMode, setInitMode] = useState<'auto' | 'manual'>('auto');
   const [manualInitVal, setManualInitVal] = useState<number>(10);
 
-  // A "manual" dice system has nothing to roll: force manual initiative entry.
+  // Reset transient form fields whenever the modal opens.
   useEffect(() => {
-    if (isOpen && diceSystem === 'manual') {
-      setInitMode('manual');
-    }
+    if (!isOpen) return;
+    setCount(1);
+    setCustomName('');
+    setCustomType('enemy');
+    setCustomHp(15);
+    setCustomAc('13');
+    setCustomInitMod(0);
+    setCustomNotes('');
+    setManualInitVal(10);
+    setFormError('');
+    setInitMode(diceSystem === 'manual' ? 'manual' : 'auto');
   }, [isOpen, diceSystem]);
 
   const dialogRef = useDialogAccessibility(isOpen, onClose);
@@ -74,6 +87,7 @@ export const AddCombatantModal: React.FC<Props> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError('');
     const newCombatants: Combatant[] = [];
     const effectiveInitMode = diceSystem === 'manual' ? 'manual' : initMode;
 
@@ -82,8 +96,10 @@ export const AddCombatantModal: React.FC<Props> = ({
       const tpl = templates.find((t) => t.id === targetId) || templates[0];
       if (!tpl) return;
 
+      const maxExisting = getMaxExistingCombatantNumber(existingCombatants, tpl.name);
       for (let i = 1; i <= count; i++) {
-        const name = count > 1 ? `${tpl.name} ${i}` : tpl.name;
+        const num = maxExisting + i;
+        const name = maxExisting > 0 || count > 1 ? `${tpl.name} ${num}` : tpl.name;
         const initVal =
           effectiveInitMode === 'manual'
             ? manualInitVal
@@ -104,6 +120,9 @@ export const AddCombatantModal: React.FC<Props> = ({
           conditions: [],
           notes: tpl.notes,
           actionsAndAttacks: tpl.actionsAndAttacks,
+          statblock: tpl.statblock,
+          catalogId: tpl.catalogId,
+          sourceUrl: tpl.sourceUrl,
           notesVisibleByDefault: Boolean(tpl.notesVisibleByDefault),
           isDefeated: false,
           isDelayed: false,
@@ -115,15 +134,17 @@ export const AddCombatantModal: React.FC<Props> = ({
       const hero = party.find((p) => p.id === targetId) || party[0];
       if (!hero) return;
 
+      const maxExisting = getMaxExistingCombatantNumber(existingCombatants, hero.name);
       for (let i = 1; i <= count; i++) {
-        const name = count > 1 ? `${hero.name} ${i}` : hero.name;
+        const num = maxExisting + i;
+        const name = maxExisting > 0 || count > 1 ? `${hero.name} ${num}` : hero.name;
         const initVal =
           effectiveInitMode === 'manual'
             ? manualInitVal
             : rollInitiativeForSystem(diceSystem, hero.initiativeModifier).total;
 
         newCombatants.push({
-          id: `hero-${hero.id}-${Date.now()}-${i}`,
+          id: `hero-${hero.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${i}`,
           name,
           type: 'player',
           initiative: initVal,
@@ -142,10 +163,17 @@ export const AddCombatantModal: React.FC<Props> = ({
         });
       }
     } else {
-      if (!customName.trim()) return;
+      const trimmedCustomName = customName.trim();
+      if (!trimmedCustomName) {
+        setFormError('Введите имя участника');
+        return;
+      }
 
+      const maxExisting = getMaxExistingCombatantNumber(existingCombatants, trimmedCustomName);
       for (let i = 1; i <= count; i++) {
-        const name = count > 1 ? `${customName.trim()} ${i}` : customName.trim();
+        const num = maxExisting + i;
+        const name =
+          maxExisting > 0 || count > 1 ? `${trimmedCustomName} ${num}` : trimmedCustomName;
         const initVal =
           effectiveInitMode === 'manual'
             ? manualInitVal
@@ -201,6 +229,11 @@ export const AddCombatantModal: React.FC<Props> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-3.5 sm:space-y-4">
+          {formError && (
+            <div className="p-2.5 bg-red-950/60 border border-red-800/80 rounded-xl text-red-300 text-xs">
+              ⚠️ {formError}
+            </div>
+          )}
           {/* Mode Switch (3 options: template, party, custom) */}
           <div className="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
             <button
@@ -299,11 +332,10 @@ export const AddCombatantModal: React.FC<Props> = ({
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="block text-[11px] text-rose-400 font-semibold mb-1">HP</label>
-                  <input
-                    type="number"
-                    min="1"
+                  <NumericInput
+                    min={1}
                     value={customHp}
-                    onChange={(e) => setCustomHp(Math.max(1, parseInt(e.target.value) || 1))}
+                    onChange={setCustomHp}
                     className="w-full bg-slate-800 border border-slate-700 rounded-lg p-1.5 text-center text-xs text-white"
                   />
                 </div>
@@ -318,10 +350,9 @@ export const AddCombatantModal: React.FC<Props> = ({
                 </div>
                 <div>
                   <label className="block text-[11px] text-amber-400 font-semibold mb-1">Иниц. мод</label>
-                  <input
-                    type="number"
+                  <NumericInput
                     value={customInitMod}
-                    onChange={(e) => setCustomInitMod(parseInt(e.target.value) || 0)}
+                    onChange={setCustomInitMod}
                     className="w-full bg-slate-800 border border-slate-700 rounded-lg p-1.5 text-center text-xs text-white"
                   />
                 </div>
@@ -390,12 +421,11 @@ export const AddCombatantModal: React.FC<Props> = ({
                   ×{num}
                 </button>
               ))}
-              <input
-                type="number"
-                min="1"
-                max="50"
+              <NumericInput
+                min={1}
+                max={50}
                 value={count}
-                onChange={(e) => setCount(Math.min(50, Math.max(1, parseInt(e.target.value) || 1)))}
+                onChange={setCount}
                 className="w-16 bg-slate-800 border border-slate-700 rounded-lg py-1 px-2 text-center text-xs text-white"
               />
             </div>
@@ -448,10 +478,9 @@ export const AddCombatantModal: React.FC<Props> = ({
             ) : (
               <div className="flex items-center gap-2">
                 <label className="text-xs text-slate-400">Точное значение:</label>
-                <input
-                  type="number"
+                <NumericInput
                   value={manualInitVal}
-                  onChange={(e) => setManualInitVal(parseInt(e.target.value) || 0)}
+                  onChange={setManualInitVal}
                   className="w-20 bg-slate-900 border border-slate-700 rounded-lg py-1 px-2 text-center text-sm font-bold text-white focus:outline-none focus:border-amber-500"
                 />
               </div>

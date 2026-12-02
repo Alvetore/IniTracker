@@ -1,7 +1,7 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Storage } from '../../utils/storage';
 import { useDialogAccessibility } from '../../utils/useDialogAccessibility';
-import { X, Download, Upload, RotateCcw, AlertTriangle, Check, FileJson } from 'lucide-react';
+import { X, Download, Upload, RotateCcw, AlertTriangle, Check, FileJson, Copy } from 'lucide-react';
 
 interface Props {
   isOpen: boolean;
@@ -12,6 +12,12 @@ interface Props {
 export const DataManagementModal: React.FC<Props> = ({ isOpen, onClose, onDataReloaded }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [statusMsg, setStatusMsg] = useState<{ text: string; error?: boolean } | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setStatusMsg(null);
+    }
+  }, [isOpen]);
 
   const dialogRef = useDialogAccessibility(isOpen, onClose);
 
@@ -29,10 +35,24 @@ export const DataManagementModal: React.FC<Props> = ({ isOpen, onClose, onDataRe
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setStatusMsg({ text: 'Данные успешно экспортированы в JSON-файл!' });
     } catch {
       setStatusMsg({ text: 'Не удалось экспортировать данные', error: true });
+    }
+  };
+
+  const handleCopyJson = async () => {
+    try {
+      const dataStr = Storage.exportAll();
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(dataStr);
+        setStatusMsg({ text: 'Резервная копия JSON скопирована в буфер обмена!' });
+      } else {
+        setStatusMsg({ text: 'Буфер обмена недоступен в этом браузере', error: true });
+      }
+    } catch {
+      setStatusMsg({ text: 'Не удалось скопировать данные в буфер обмена', error: true });
     }
   };
 
@@ -138,6 +158,19 @@ export const DataManagementModal: React.FC<Props> = ({ isOpen, onClose, onDataRe
                 </div>
               </div>
               <span className="text-[10px] bg-slate-900 text-slate-300 px-2 py-1 rounded">.json</span>
+            </button>
+
+            {/* Copy JSON fallback (handy on mobile WebViews) */}
+            <button
+              type="button"
+              onClick={() => void handleCopyJson()}
+              className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/40 rounded-xl text-xs font-semibold text-slate-300 hover:text-white transition flex items-center justify-between"
+            >
+              <div className="flex items-center gap-2.5">
+                <Copy className="w-4 h-4 text-amber-400" />
+                <span>Скопировать JSON в буфер обмена</span>
+              </div>
+              <span className="text-[10px] text-slate-500">для телефона</span>
             </button>
 
             {/* Import */}

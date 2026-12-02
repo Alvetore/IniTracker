@@ -29,8 +29,44 @@ export interface TurnHistoryEntry {
   delayedClearedId?: string;
 }
 
+export interface StatblockAbilityEntry {
+  name: string;
+  description: string;
+}
+
+export interface CombatStatblock {
+  size?: string;
+  category?: string;
+  alignment?: string;
+  hpFormula?: string;
+  acNote?: string;
+  speed?: string;
+  stats?: {
+    str: number;
+    dex: number;
+    con: number;
+    int: number;
+    wis: number;
+    cha: number;
+  };
+  savingThrows?: string;
+  skills?: string;
+  damageVulnerabilities?: string;
+  damageResistances?: string;
+  damageImmunities?: string;
+  conditionImmunities?: string;
+  senses?: string;
+  languages?: string;
+  traits?: StatblockAbilityEntry[];
+  actions?: StatblockAbilityEntry[];
+  bonusActions?: StatblockAbilityEntry[];
+  reactions?: StatblockAbilityEntry[];
+  legendaryActions?: StatblockAbilityEntry[];
+}
+
 export interface CreatureTemplate {
   id: string;
+  catalogId?: string;
   name: string;
   englishName?: string;
   type: CreatureType;
@@ -40,6 +76,7 @@ export interface CreatureTemplate {
   tags: string[]; // ['Гоблиноид', 'Лучник']
   notes: string; // Заметки мастера
   actionsAndAttacks?: string; // Действия, атаки и способности
+  statblock?: CombatStatblock;
   cr?: string;
   edition?: '5e14' | '5e24' | 'custom';
   sourceUrl?: string;
@@ -64,6 +101,7 @@ export interface PartyMember {
 export interface EncounterMonster {
   id: string; // уникальный ID записи в энкаунтере
   templateId?: string; // ID связанного шаблона, если есть
+  catalogId?: string;
   name: string;
   type: CreatureType;
   count: number; // количество (например 3 гоблина)
@@ -72,6 +110,7 @@ export interface EncounterMonster {
   initiativeModifier: number;
   notes?: string;
   actionsAndAttacks?: string;
+  statblock?: CombatStatblock;
 }
 
 export interface Encounter {
@@ -101,6 +140,9 @@ export interface Combatant {
   conditions: Condition[];
   notes: string;
   actionsAndAttacks?: string;
+  statblock?: CombatStatblock;
+  catalogId?: string;
+  sourceUrl?: string;
   notesVisibleByDefault?: boolean;
   isDefeated: boolean; // повержен / без сознания
   isDelayed: boolean; // задержал ход

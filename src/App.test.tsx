@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
@@ -150,6 +150,88 @@ describe('App integration', () => {
       const current = state.combatants[state.currentTurnIndex];
       expect(current.id).toBe(targetId);
       expect(current.conditions[0].roundsRemaining).toBe(2);
+    });
+  });
+
+  it('heals out-of-combat party members during long rest even while another hero is fighting', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    localStorage.setItem(
+      'dnd_init_party_v1',
+      JSON.stringify([
+        {
+          id: 'hero-a',
+          name: 'Торин',
+          maxHp: 28,
+          currentHp: 10,
+          armorClass: 18,
+          initiativeModifier: 0,
+        },
+        {
+          id: 'hero-b',
+          name: 'Элиас',
+          maxHp: 21,
+          currentHp: 5,
+          armorClass: 15,
+          initiativeModifier: 4,
+        },
+      ])
+    );
+
+    render(<App />);
+
+    // Add only Торин to combat
+    await user.click(await screen.findByRole('button', { name: /\+ Партия/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Добавить героев партии в бой' });
+    const rowButtons = within(dialog).getAllByRole('button', { name: /В бой/ });
+    await user.click(rowButtons[0]);
+    const closeButtons = within(dialog).getAllByRole('button', { name: 'Закрыть' });
+    await user.click(closeButtons[closeButtons.length - 1]);
+
+    // Switch to Party tab and click "Хил всех"
+    const header = screen.getByRole('banner');
+    const partyTab = within(header).getAllByRole('button', { name: /Партия/ })[0];
+    await user.click(partyTab);
+
+    await user.click(await screen.findByRole('button', { name: /Хил всех/ }));
+
+    await waitFor(() => {
+      expect(getPartyHp('Торин')).toBe(28);
+      expect(getPartyHp('Элиас')).toBe(21);
+    });
+  });
+
+  it('preserves text armorClass when adding a creature from the bestiary to combat', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(
+      'dnd_init_templates_v1',
+      JSON.stringify([
+        {
+          id: 'tpl-shielded',
+          name: 'Латник со щитом',
+          type: 'enemy',
+          maxHp: 22,
+          armorClass: '18 (щит)',
+          initiativeModifier: 1,
+          tags: ['Гуманоид'],
+          notes: '',
+          createdAt: 1,
+        },
+      ])
+    );
+
+    render(<App />);
+    const header = screen.getByRole('banner');
+    const bestiaryTab = within(header).getAllByRole('button', { name: /Бестиарий/ })[0];
+    await user.click(bestiaryTab);
+
+    await user.click(await screen.findByRole('button', { name: /\+ В бой/ }));
+    const dialog = await screen.findByRole('dialog', { name: /Добавить в бой/ });
+    await user.click(within(dialog).getByRole('button', { name: /Добавить в бой/ }));
+
+    await waitFor(() => {
+      const combat = JSON.parse(localStorage.getItem('dnd_init_combat_v1')!);
+      expect(combat.combatants[0].armorClass).toBe('18 (щит)');
     });
   });
 });

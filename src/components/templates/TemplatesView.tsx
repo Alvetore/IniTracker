@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useDeferredValue } from 'react';
+import React, { useState, useMemo, useEffect, useDeferredValue, useRef } from 'react';
 import { CreatureTemplate, CreatureType, DiceSystem } from '../../types';
 import { CatalogMonster, BestiarySection } from '../../types/bestiary';
 import { convertCatalogMonsterToTemplate } from '../../utils/catalogToTemplate';
@@ -155,9 +155,33 @@ export const TemplatesView: React.FC<Props> = ({
   const [combatCandidate, setCombatCandidate] = useState<CreatureTemplate | CatalogMonster | null>(null);
   const [isAddToCombatOpen, setIsAddToCombatOpen] = useState(false);
 
-  // Feedback for added monsters (IDs added in current session)
-  const [addedMonsterIds, setAddedMonsterIds] = useState<Set<string>>(new Set());
+  // Feedback for added monsters
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showToast = (message: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToastMessage(message);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 4000);
+  };
+
+  const savedSourceUrls = useMemo(
+    () => new Set(templates.map((template) => template.sourceUrl).filter(Boolean) as string[]),
+    [templates]
+  );
 
   // Extract all unique tags for personal templates
   const allSavedTags = useMemo(() => {
@@ -264,11 +288,7 @@ export const TemplatesView: React.FC<Props> = ({
     const template = convertCatalogMonsterToTemplate(monster);
     onSaveTemplate(template);
 
-    setAddedMonsterIds((prev) => new Set(prev).add(monster.id));
-    setToastMessage(`Существо «${monster.name}» добавлено в личный бестиарий!`);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 4000);
+    showToast(`Существо «${monster.name}» добавлено в личный бестиарий!`);
   };
 
   const canAddToCombat = Boolean(onAddToCombatWithOptions || onAddToCombat);
@@ -289,10 +309,7 @@ export const TemplatesView: React.FC<Props> = ({
     }
 
     const countStr = options.count > 1 ? ` (${options.count} шт.)` : '';
-    setToastMessage(`Существо «${options.creature.name}»${countStr} добавлено в активный бой!`);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 4000);
+    showToast(`Существо «${options.creature.name}»${countStr} добавлено в активный бой!`);
 
     if (options.navigateNow && onNavigateToCombat) {
       onNavigateToCombat();
@@ -1098,9 +1115,7 @@ export const TemplatesView: React.FC<Props> = ({
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {filteredCatalogMonsters.slice(0, catalogLimit).map((monster) => {
-                const isAdded =
-                  addedMonsterIds.has(monster.id) ||
-                  templates.some((template) => template.sourceUrl === monster.sourceUrl);
+                const isAdded = savedSourceUrls.has(monster.sourceUrl);
                 const initSign =
                   monster.initiativeModifier >= 0
                     ? `+${monster.initiativeModifier}`
@@ -1318,10 +1333,7 @@ export const TemplatesView: React.FC<Props> = ({
         onAddToPersonal={handleAddMonsterToPersonal}
         onAddToCombat={canAddToCombat ? handleAddCatalogMonsterToCombat : undefined}
         isAlreadyAdded={
-          inspectingMonster
-            ? addedMonsterIds.has(inspectingMonster.id) ||
-              templates.some((template) => template.sourceUrl === inspectingMonster.sourceUrl)
-            : false
+          inspectingMonster ? savedSourceUrls.has(inspectingMonster.sourceUrl) : false
         }
       />
 

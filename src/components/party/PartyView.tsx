@@ -120,7 +120,7 @@ export const PartyView: React.FC<Props> = ({
                   <div className="flex items-start justify-between gap-2 mb-3">
                     <div className="flex items-center gap-2.5">
                       <div
-                        className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-md"
+                        className="avatar-solid w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-md"
                         style={{ backgroundColor: hero.color || '#3b82f6' }}
                       >
                         {hero.name.charAt(0).toUpperCase()}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ActiveCombatState,
   Combatant,
@@ -10,7 +10,12 @@ import {
   DiceSystem,
 } from '../../types';
 import { rollInitiativeForSystem } from '../../utils/dice';
-import { sortCombatantsPreservingTurn, findNextTurn, isCombatantEligibleForTurn } from '../../utils/combatUtils';
+import {
+  createCombatantsFromEncounter,
+  sortCombatantsPreservingTurn,
+  findNextTurn,
+  isCombatantEligibleForTurn,
+} from '../../utils/combatUtils';
 import { getCreatureTypeMeta } from '../../utils/creatureType';
 import {
   applyMoveOrder,
@@ -21,6 +26,8 @@ import {
   buildResetCombat,
   buildStartCombat,
 } from '../../utils/turnEngine';
+import { NumericInput } from '../common/NumericInput';
+import { CombatantStatblockModal, CombatantStatblockPanel } from './CombatantStatblockPanel';
 import { ConditionPickerModal } from './ConditionPickerModal';
 import { HpAdjustModal } from './HpAdjustModal';
 import { AddCombatantModal } from './AddCombatantModal';
@@ -50,6 +57,7 @@ import {
   Pencil,
   ArrowUpDown,
   Swords,
+  BookOpen,
 } from 'lucide-react';
 
 interface Props {
@@ -58,6 +66,21 @@ interface Props {
   party: PartyMember[];
   templates: CreatureTemplate[];
   encounters: Encounter[];
+}
+
+function makeLogId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function createInitialCombatState(): ActiveCombatState {
+  return {
+    isActive: false,
+    round: 1,
+    currentTurnIndex: 0,
+    combatants: [],
+    log: [],
+    diceSystem: 'd20',
+  };
 }
 
 export const CombatTrackerView: React.FC<Props> = ({
@@ -85,47 +108,66 @@ export const CombatTrackerView: React.FC<Props> = ({
   const [notesToggleOverrides, setNotesToggleOverrides] = useState<Record<string, boolean>>({});
   const [actionsToggleOverrides, setActionsToggleOverrides] = useState<Record<string, boolean>>({});
 
+  // Statblock inspector state
+  const [inspectedCombatantId, setInspectedCombatantId] = useState<string | null>(null);
+  const [panelPreference, setPanelPreference] = useState<boolean | null>(null);
+  const [modalStatblockCombatantId, setModalStatblockCombatantId] = useState<string | null>(null);
+
+  // Follow the active combatant automatically when the turn moves.
+  useEffect(() => {
+    setInspectedCombatantId(null);
+  }, [combatState?.currentTurnIndex, combatState?.round]);
+
+  const isAnyModalOpen = Boolean(
+    hpModalCombatant ||
+      conditionModalCombatant ||
+      isAddCombatantOpen ||
+      isLoadEncounterOpen ||
+      isPartyModalOpen ||
+      editingCombatant ||
+      modalStatblockCombatantId
+  );
+
+  const spaceStateRef = useRef({
+    isActive: Boolean(combatState?.isActive),
+    isModalOpen: isAnyModalOpen,
+    onAdvanceTurn: () => {},
+  });
+
+  spaceStateRef.current.isActive = Boolean(combatState?.isActive);
+  spaceStateRef.current.isModalOpen = isAnyModalOpen;
+  spaceStateRef.current.onAdvanceTurn = () => {
+    if (combatState) onUpdateCombatState(applyNextTurn(combatState));
+  };
+
   // Spacebar shortcut to advance turn
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      // Don't trigger if the user is typing or activating an interactive control.
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
       if (
         ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(target.tagName) ||
         target.isContentEditable ||
-        Boolean(target.closest?.('[role="dialog"]'))
+        Boolean(target.closest?.('[role="dialog"]')) ||
+        spaceStateRef.current.isModalOpen
       ) {
         return;
       }
 
-      if (e.code === 'Space' && combatState && combatState.isActive) {
+      if (e.code === 'Space' && spaceStateRef.current.isActive) {
         e.preventDefault();
-        handleNextTurn();
+        spaceStateRef.current.onAdvanceTurn();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  });
-
-  // 1. Initialize a new combat state if none exists
-  const ensureCombatState = (): ActiveCombatState => {
-    if (combatState) return combatState;
-    const newState: ActiveCombatState = {
-      isActive: false,
-      round: 1,
-      currentTurnIndex: 0,
-      combatants: [],
-      log: [],
-      diceSystem: 'd20',
-    };
-    onUpdateCombatState(newState);
-    return newState;
-  };
+  }, []);
 
   // Add specific party members into combat
   const handleAddPartyMembers = (membersToAdd: PartyMember[]) => {
-    const state = ensureCombatState();
+    if (membersToAdd.length === 0) return;
+    const state = combatState ?? createInitialCombatState();
     const newCombatants: Combatant[] = [];
 
     membersToAdd.forEach((hero) => {
@@ -153,8 +195,6 @@ export const CombatTrackerView: React.FC<Props> = ({
       });
     });
 
-    if (newCombatants.length === 0) return;
-
     const { sortedCombatants, nextTurnIndex } = sortCombatantsPreservingTurn(
       [...state.combatants, ...newCombatants],
       state.currentTurnIndex,
@@ -164,7 +204,7 @@ export const CombatTrackerView: React.FC<Props> = ({
     const heroNames = membersToAdd.map((m) => m.name).join(', ');
     const newLog = [
       {
-        id: String(Date.now()),
+        id: makeLogId('party'),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         round: state.round,
         message:
@@ -186,39 +226,14 @@ export const CombatTrackerView: React.FC<Props> = ({
 
   // Load pre-made encounter
   const handleLoadEncounter = (enc: Encounter) => {
-    const state = ensureCombatState();
-    const newCombatants: Combatant[] = [];
-
-    enc.monsters.forEach((m) => {
-      for (let i = 1; i <= m.count; i++) {
-        const name = m.count > 1 ? `${m.name} ${i}` : m.name;
-        const { total: initVal } = rollInitiativeForSystem(state.diceSystem, m.initiativeModifier);
-        const linkedTemplate = m.templateId
-          ? templates.find((template) => template.id === m.templateId)
-          : undefined;
-
-        newCombatants.push({
-          id: `enc-comb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${i}`,
-          name,
-          type: m.type,
-          initiative: initVal,
-          initiativeModifier: m.initiativeModifier,
-          hp: {
-            current: m.maxHp,
-            max: m.maxHp,
-            temp: 0,
-          },
-          armorClass: m.armorClass,
-          conditions: [],
-          notes: m.notes || '',
-          actionsAndAttacks: m.actionsAndAttacks || linkedTemplate?.actionsAndAttacks,
-          notesVisibleByDefault: Boolean(linkedTemplate?.notesVisibleByDefault),
-          isDefeated: false,
-          isDelayed: false,
-          templateId: m.templateId,
-        });
-      }
-    });
+    const state = combatState ?? createInitialCombatState();
+    const newCombatants = createCombatantsFromEncounter(
+      enc,
+      templates,
+      state.diceSystem,
+      state.combatants,
+      'enc-comb'
+    );
 
     const { sortedCombatants, nextTurnIndex } = sortCombatantsPreservingTurn(
       [...state.combatants, ...newCombatants],
@@ -228,7 +243,7 @@ export const CombatTrackerView: React.FC<Props> = ({
 
     const newLog = [
       {
-        id: String(Date.now()),
+        id: makeLogId('enc'),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         round: state.round,
         message: `Загружен энкаунтер "${enc.title}" (${newCombatants.length} существ)`,
@@ -313,7 +328,7 @@ export const CombatTrackerView: React.FC<Props> = ({
       combatState.isActive && activeName
         ? [
             {
-              id: String(Date.now()),
+              id: makeLogId('sort'),
               timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
               round: combatState.round,
               message: `Порядок инициативы пересортирован. Текущий ход: ${activeName}`,
@@ -345,7 +360,7 @@ export const CombatTrackerView: React.FC<Props> = ({
     const logEntries = [...combatState.log];
     if (oldC && updates.initiative !== undefined && oldC.initiative !== updates.initiative) {
       logEntries.unshift({
-        id: String(Date.now()),
+        id: makeLogId('init'),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         round: combatState.round,
         message: `Инициатива "${updates.name || oldC.name}" изменена: ${oldC.initiative} ➔ ${updates.initiative}. Порядок пересортирован.`,
@@ -472,7 +487,7 @@ export const CombatTrackerView: React.FC<Props> = ({
 
     const newLog = [
       {
-        id: String(Date.now()),
+        id: makeLogId('hp'),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         round: combatState.round,
         message: logMsg,
@@ -548,7 +563,7 @@ export const CombatTrackerView: React.FC<Props> = ({
 
     const newLog = [
       {
-        id: String(Date.now()),
+        id: makeLogId('cond'),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         round: combatState.round,
         message: logMsg,
@@ -579,6 +594,23 @@ export const CombatTrackerView: React.FC<Props> = ({
     onUpdateCombatState({ ...combatState, combatants: updated });
   };
 
+  const handleLogStatblockRoll = (message: string) => {
+    if (!combatState) return;
+    onUpdateCombatState({
+      ...combatState,
+      log: [
+        {
+          id: makeLogId('roll'),
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          round: combatState.round,
+          message,
+          type: 'roll',
+        },
+        ...combatState.log,
+      ],
+    });
+  };
+
   const combatants = combatState ? combatState.combatants : [];
   const hasEligibleCombatant = combatants.some(isCombatantEligibleForTurn);
   const currentActive =
@@ -594,6 +626,44 @@ export const CombatTrackerView: React.FC<Props> = ({
     nextOnDeckIndex !== null && nextOnDeckIndex !== combatState?.currentTurnIndex
       ? combatants[nextOnDeckIndex]
       : null;
+
+  const inspectedCombatant =
+    (inspectedCombatantId ? combatants.find((c) => c.id === inspectedCombatantId) : null) ??
+    currentActive ??
+    combatants[0] ??
+    null;
+  const inspectedTemplate = inspectedCombatant?.templateId
+    ? templates.find((template) => template.id === inspectedCombatant.templateId)
+    : undefined;
+  const hasRichStatblockForInspected = Boolean(
+    inspectedCombatant &&
+      (inspectedCombatant.statblock ||
+        inspectedTemplate?.statblock ||
+        inspectedCombatant.catalogId ||
+        (inspectedCombatant.sourceUrl && /\/bestiary\/[^/]+/i.test(inspectedCombatant.sourceUrl)))
+  );
+  const showDesktopInspector = Boolean(
+    combatState?.isActive && inspectedCombatant && (panelPreference ?? hasRichStatblockForInspected)
+  );
+  const modalStatblockCombatant = modalStatblockCombatantId
+    ? combatants.find((c) => c.id === modalStatblockCombatantId) ?? null
+    : null;
+  const modalStatblockTemplate = modalStatblockCombatant?.templateId
+    ? templates.find((template) => template.id === modalStatblockCombatant.templateId)
+    : undefined;
+
+  const openCombatantStatblock = (target: Combatant) => {
+    const isDesktop =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(min-width: 1024px)').matches;
+    if (isDesktop) {
+      setInspectedCombatantId(target.id);
+      setPanelPreference(true);
+    } else {
+      setModalStatblockCombatantId(target.id);
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -709,7 +779,7 @@ export const CombatTrackerView: React.FC<Props> = ({
                 value={combatState?.diceSystem || 'd20'}
                 onChange={(e) =>
                   onUpdateCombatState({
-                    ...ensureCombatState(),
+                    ...(combatState ?? createInitialCombatState()),
                     diceSystem: e.target.value as DiceSystem,
                   })
                 }
@@ -776,11 +846,10 @@ export const CombatTrackerView: React.FC<Props> = ({
                   <div className="flex items-center gap-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1">
                     <Zap className="w-3.5 h-3.5 text-amber-400" />
                     <span className="text-xs text-slate-400 font-semibold hidden sm:inline">Иниц:</span>
-                    <input
-                      type="number"
+                    <NumericInput
                       value={c.initiative}
-                      onChange={(e) =>
-                        handleUpdateCombatant(c.id, { initiative: parseInt(e.target.value) || 0 }, false)
+                      onChange={(nextInit) =>
+                        handleUpdateCombatant(c.id, { initiative: nextInit }, false)
                       }
                       onBlur={() => handleSortByInitiative()}
                       onKeyDown={(e) => {
@@ -788,6 +857,7 @@ export const CombatTrackerView: React.FC<Props> = ({
                           (e.target as HTMLInputElement).blur();
                         }
                       }}
+                      aria-label={`Инициатива ${c.name}`}
                       className="w-10 sm:w-12 bg-transparent text-center font-bold text-white text-sm focus:outline-none focus:text-amber-400"
                     />
                   </div>
@@ -867,6 +937,32 @@ export const CombatTrackerView: React.FC<Props> = ({
 
             {/* Additional Combat Bar Tools */}
             <div className="flex flex-wrap items-center justify-between md:justify-end gap-1.5 sm:gap-2 w-full md:w-auto pt-1 md:pt-0 border-t md:border-t-0 border-slate-800">
+              {inspectedCombatant && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const isDesktop =
+                      typeof window !== 'undefined' &&
+                      typeof window.matchMedia === 'function' &&
+                      window.matchMedia('(min-width: 1024px)').matches;
+                    if (isDesktop) {
+                      setPanelPreference(!showDesktopInspector);
+                    } else {
+                      setModalStatblockCombatantId(inspectedCombatant.id);
+                    }
+                  }}
+                  className={`py-1.5 px-2.5 rounded-xl border text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
+                    showDesktopInspector
+                      ? 'border-amber-500/50 bg-amber-500/20 text-amber-300'
+                      : 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200'
+                  }`}
+                  title="Открыть или скрыть панель статблока текущего участника"
+                >
+                  <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Статблок</span>
+                </button>
+              )}
+
               <button
                 onClick={() => setShowDefeated(!showDefeated)}
                 className={`flex-1 md:flex-initial py-1.5 px-2.5 rounded-xl border text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
@@ -914,13 +1010,30 @@ export const CombatTrackerView: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* Combatants List (Ordered by Turn / Initiative) */}
-          <div className="space-y-1.5 sm:space-y-2.5">
+          {/* Combatants List + Active Combatant Statblock Panel */}
+          <div
+            className={
+              showDesktopInspector
+                ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px] gap-4 items-start'
+                : ''
+            }
+          >
+          <div className="space-y-1.5 sm:space-y-2.5 min-w-0">
             {combatants.map((combatant, index) => {
               if (!showDefeated && combatant.isDefeated) return null;
 
               const isActive = index === combatState.currentTurnIndex;
               const isNext = nextOnDeckIndex !== null && index === nextOnDeckIndex;
+              const isInspected = showDesktopInspector && inspectedCombatant?.id === combatant.id;
+              const linkedTemplate = combatant.templateId
+                ? templates.find((template) => template.id === combatant.templateId)
+                : undefined;
+              const hasStatblockData = Boolean(
+                combatant.statblock ||
+                  linkedTemplate?.statblock ||
+                  combatant.actionsAndAttacks ||
+                  combatant.sourceUrl
+              );
               const notesOpen =
                 notesToggleOverrides[combatant.id] ?? Boolean(combatant.notesVisibleByDefault);
               const actionsOpen = actionsToggleOverrides[combatant.id] ?? false;
@@ -942,6 +1055,8 @@ export const CombatTrackerView: React.FC<Props> = ({
                   className={`relative rounded-2xl transition-all border ${
                     isActive
                       ? 'bg-slate-900 border-amber-500 ring-2 ring-amber-500/40 shadow-xl shadow-amber-500/10'
+                      : isInspected
+                      ? 'bg-slate-900/90 border-amber-500/50'
                       : combatant.isDefeated
                       ? 'bg-slate-950/60 border-slate-900 opacity-60'
                       : 'bg-slate-900/80 border-slate-800 hover:border-slate-700/80'
@@ -968,23 +1083,27 @@ export const CombatTrackerView: React.FC<Props> = ({
                           <ChevronUp className="w-3.5 h-3.5" />
                         </button>
                         {inlineEditInitId === combatant.id ? (
-                          <input
-                            type="number"
+                          <NumericInput
                             autoFocus
                             value={inlineEditInitVal}
-                            onChange={(e) => setInlineEditInitVal(parseInt(e.target.value) || 0)}
-                            onBlur={() => {
-                              handleSaveCombatantEdit(combatant.id, { initiative: inlineEditInitVal });
+                            onChange={setInlineEditInitVal}
+                            onBlur={(e) => {
+                              const parsed = parseInt(e.currentTarget.value, 10);
+                              const nextInit = Number.isFinite(parsed) ? parsed : inlineEditInitVal;
+                              handleSaveCombatantEdit(combatant.id, { initiative: nextInit });
                               setInlineEditInitId(null);
                             }}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter') {
-                                handleSaveCombatantEdit(combatant.id, { initiative: inlineEditInitVal });
+                                const parsed = parseInt(e.currentTarget.value, 10);
+                                const nextInit = Number.isFinite(parsed) ? parsed : inlineEditInitVal;
+                                handleSaveCombatantEdit(combatant.id, { initiative: nextInit });
                                 setInlineEditInitId(null);
                               } else if (e.key === 'Escape') {
                                 setInlineEditInitId(null);
                               }
                             }}
+                            aria-label={`Инициатива ${combatant.name}`}
                             className="w-9 h-8 sm:w-10 sm:h-9 bg-slate-900 border border-amber-500 rounded-xl text-center font-bold text-xs sm:text-sm text-white focus:outline-none shadow"
                           />
                         ) : (
@@ -1169,6 +1288,7 @@ export const CombatTrackerView: React.FC<Props> = ({
                       <div className="ml-auto flex items-center gap-1 min-[390px]:gap-1.5 shrink-0">
                         <button
                           onClick={() => handleToggleDelay(combatant.id)}
+                          aria-label={combatant.isDelayed ? 'Вернуть в очередь хода' : 'Задержать ход'}
                           className={`p-2 min-[390px]:p-2.5 rounded-lg text-xs transition ${
                             combatant.isDelayed
                               ? 'bg-purple-950 text-purple-300 border border-purple-800'
@@ -1183,6 +1303,7 @@ export const CombatTrackerView: React.FC<Props> = ({
                           onClick={() =>
                             handleUpdateCombatant(combatant.id, { isDefeated: !combatant.isDefeated })
                           }
+                          aria-label={combatant.isDefeated ? 'Воскресить' : 'Отметить как повержен'}
                           className={`p-2 min-[390px]:p-2.5 rounded-lg text-xs transition ${
                             combatant.isDefeated
                               ? 'bg-red-950 text-red-400 border border-red-800'
@@ -1193,6 +1314,22 @@ export const CombatTrackerView: React.FC<Props> = ({
                           💀
                         </button>
 
+                        {hasStatblockData && (
+                          <button
+                            type="button"
+                            onClick={() => openCombatantStatblock(combatant)}
+                            aria-label={`Статблок: ${combatant.name}`}
+                            className={`p-2 min-[390px]:p-2.5 rounded-lg text-xs transition ${
+                              isInspected
+                                ? 'bg-amber-500/20 text-amber-300'
+                                : 'text-slate-500 hover:text-amber-300 bg-slate-900 sm:bg-transparent'
+                            }`}
+                            title="Открыть статблок"
+                          >
+                            <BookOpen className="w-4 h-4" />
+                          </button>
+                        )}
+
                         {combatant.actionsAndAttacks && (
                           <button
                             onClick={() =>
@@ -1201,6 +1338,7 @@ export const CombatTrackerView: React.FC<Props> = ({
                                 [combatant.id]: !actionsOpen,
                               }))
                             }
+                            aria-label="Действия и атаки"
                             className={`p-2 min-[390px]:p-2.5 rounded-lg text-xs transition ${
                               actionsOpen
                                 ? 'bg-rose-500/20 text-rose-300'
@@ -1220,6 +1358,7 @@ export const CombatTrackerView: React.FC<Props> = ({
                                 [combatant.id]: !notesOpen,
                               }))
                             }
+                            aria-label="Заметки"
                             className={`p-2 min-[390px]:p-2.5 rounded-lg text-xs transition ${
                               notesOpen
                                 ? 'bg-amber-500/20 text-amber-300'
@@ -1237,6 +1376,7 @@ export const CombatTrackerView: React.FC<Props> = ({
 
                         <button
                           onClick={() => setEditingCombatant(combatant)}
+                          aria-label={`Редактировать ${combatant.name}`}
                           className="p-2 min-[390px]:p-2.5 text-slate-500 hover:text-amber-400 rounded-lg transition bg-slate-900 sm:bg-transparent"
                           title="Редактировать участника (имя, инициатива, HP, КД, заметки и действия)"
                         >
@@ -1245,6 +1385,7 @@ export const CombatTrackerView: React.FC<Props> = ({
 
                         <button
                           onClick={() => handleRemoveCombatant(combatant.id)}
+                          aria-label={`Удалить ${combatant.name} из боя`}
                           className="p-2 min-[390px]:p-2.5 text-slate-500 hover:text-red-400 rounded-lg transition bg-slate-900 sm:bg-transparent"
                           title="Удалить из боя"
                         >
@@ -1283,6 +1424,21 @@ export const CombatTrackerView: React.FC<Props> = ({
                 </div>
               );
             })}
+          </div>
+
+          {showDesktopInspector && inspectedCombatant && (
+            <aside className="hidden lg:block lg:sticky lg:top-20 min-w-0">
+              <CombatantStatblockPanel
+                combatant={inspectedCombatant}
+                linkedTemplate={inspectedTemplate}
+                isActiveTurn={currentActive?.id === inspectedCombatant.id}
+                onLogRoll={handleLogStatblockRoll}
+                onAdjustHp={setHpModalCombatant}
+                onAddCondition={setConditionModalCombatant}
+                onClose={() => setPanelPreference(false)}
+              />
+            </aside>
+          )}
           </div>
 
           {/* Combat Log Drawer */}
@@ -1324,6 +1480,8 @@ export const CombatTrackerView: React.FC<Props> = ({
                             ? 'text-emerald-300'
                             : entry.type === 'condition'
                             ? 'text-purple-300'
+                            : entry.type === 'roll'
+                            ? 'text-cyan-300'
                             : 'text-slate-300'
                         }
                       >
@@ -1366,9 +1524,10 @@ export const CombatTrackerView: React.FC<Props> = ({
         onClose={() => setIsAddCombatantOpen(false)}
         templates={templates}
         party={party}
+        existingCombatants={combatState?.combatants || []}
         diceSystem={combatState?.diceSystem || 'd20'}
         onAddCombatants={(newOnes) => {
-          const state = ensureCombatState();
+          const state = combatState ?? createInitialCombatState();
           const { sortedCombatants, nextTurnIndex } = sortCombatantsPreservingTurn(
             [...state.combatants, ...newOnes],
             state.currentTurnIndex,
@@ -1381,6 +1540,25 @@ export const CombatTrackerView: React.FC<Props> = ({
           });
         }}
       />
+
+      {modalStatblockCombatant && (
+        <CombatantStatblockModal
+          isOpen
+          onClose={() => setModalStatblockCombatantId(null)}
+          combatant={modalStatblockCombatant}
+          linkedTemplate={modalStatblockTemplate}
+          isActiveTurn={currentActive?.id === modalStatblockCombatant.id}
+          onLogRoll={handleLogStatblockRoll}
+          onAdjustHp={(target) => {
+            setModalStatblockCombatantId(null);
+            setHpModalCombatant(target);
+          }}
+          onAddCondition={(target) => {
+            setModalStatblockCombatantId(null);
+            setConditionModalCombatant(target);
+          }}
+        />
+      )}
 
       <EditCombatantModal
         isOpen={editingCombatant !== null}

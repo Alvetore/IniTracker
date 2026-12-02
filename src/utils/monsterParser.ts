@@ -276,8 +276,8 @@ export function parseMonsterFromText(
   // Extract Armor Class (Класс Доспеха / Класс Защиты / КД / КЗ / Armor Class)
   let armorClass: string | number = dictMatch ? dictMatch.armorClass : 12;
   const acMatch =
-    text.match(/(?:Класс\s+(?:Доспеха|Защиты)|КД|КЗ|Armor\s+Class|AC)\s*[:—–-]?\s*(\d+)/i) ||
-    text.match(/(?:Класс\s+(?:Доспеха|Защиты)|КД|КЗ|Armor\s+Class|AC)[^\d\n\r]*(\d+)/i);
+    text.match(/(?:Класс\s+(?:Доспеха|Защиты)|(?<![\p{L}\p{N}])(?:КД|КЗ|AC)(?![\p{L}\p{N}])|Armor\s+Class)\s*[:—–-]?\s*(\d+)/iu) ||
+    text.match(/(?:Класс\s+(?:Доспеха|Защиты)|(?<![\p{L}\p{N}])(?:КД|КЗ|AC)(?![\p{L}\p{N}])|Armor\s+Class)[^\d\n\r]*(\d+)/iu);
   if (acMatch) {
     armorClass = parseInt(acMatch[1], 10) || 12;
   }
@@ -285,8 +285,8 @@ export function parseMonsterFromText(
   // Extract Hit Points (Хиты / Хит-поинты / Очки здоровья / Hit Points / HP)
   let maxHp = dictMatch ? dictMatch.maxHp : 10;
   const hpMatch =
-    text.match(/(?:Хит[- ]?поинты|Хиты|Очки\s+здоровья|Здоровье|Hit\s+Points|HP)\s*[:—–-]?\s*(\d+)/i) ||
-    text.match(/(?:Хит[- ]?поинты|Хиты|Очки\s+здоровья|Здоровье|Hit\s+Points|HP)[^\d\n\r]*(\d+)/i);
+    text.match(/(?:Хит[- ]?поинты|Хиты|Очки\s+здоровья|Здоровье|Hit\s+Points|(?<![\p{L}\p{N}])HP(?![\p{L}\p{N}]))\s*[:—–-]?\s*(\d+)/iu) ||
+    text.match(/(?:Хит[- ]?поинты|Хиты|Очки\s+здоровья|Здоровье|Hit\s+Points|(?<![\p{L}\p{N}])HP(?![\p{L}\p{N}]))[^\d\n\r]*(\d+)/iu);
   if (hpMatch) {
     maxHp = parseInt(hpMatch[1], 10) || 10;
   }
@@ -342,7 +342,7 @@ export function parseMonsterFromText(
   ];
   let foundCategory = false;
   for (const cat of categories) {
-    if (new RegExp(cat, 'i').test(text)) {
+    if (new RegExp(`(?<![\\p{L}\\p{N}])${cat}(?![\\p{L}\\p{N}])`, 'iu').test(text)) {
       tags.push(cat);
       foundCategory = true;
       break;

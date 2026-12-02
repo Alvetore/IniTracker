@@ -1,5 +1,10 @@
 import { ActiveCombatState, CombatLogEntry } from '../types';
-import { sortCombatantsPreservingTurn, findNextTurn, isCombatantEligibleForTurn } from './combatUtils';
+import {
+  sortCombatantsPreservingTurn,
+  findNextTurn,
+  findPrevTurn,
+  isCombatantEligibleForTurn,
+} from './combatUtils';
 
 /**
  * Pure combat turn transitions. Each function takes the current combat state
@@ -12,6 +17,10 @@ import { sortCombatantsPreservingTurn, findNextTurn, isCombatantEligibleForTurn 
 
 function nowTime(): string {
   return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function makeLogId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
 export function buildStartCombat(state: ActiveCombatState): ActiveCombatState {
@@ -27,7 +36,7 @@ export function buildStartCombat(state: ActiveCombatState): ActiveCombatState {
 
   const newLog: CombatLogEntry[] = [
     {
-      id: String(Date.now()),
+      id: makeLogId('start'),
       timestamp: nowTime(),
       round: 1,
       message: `Бой начался! Раунд 1. Первый ходит: ${firstCombatant.name} (инициатива ${firstCombatant.initiative})`,
@@ -111,7 +120,7 @@ export function applyNextTurn(state: ActiveCombatState): ActiveCombatState {
 
   if (logMsg) {
     logsToAdd.push({
-      id: `round-${Date.now()}`,
+      id: makeLogId('round'),
       timestamp: timeStr,
       round: nextRound,
       message: logMsg,
@@ -119,7 +128,7 @@ export function applyNextTurn(state: ActiveCombatState): ActiveCombatState {
     });
   }
   logsToAdd.push({
-    id: `turn-${Date.now()}`,
+    id: makeLogId('turn'),
     timestamp: timeStr,
     round: nextRound,
     message: turnMsg,
@@ -131,7 +140,7 @@ export function applyNextTurn(state: ActiveCombatState): ActiveCombatState {
     round: nextRound,
     currentTurnIndex: nextIndex,
     combatants: updatedCombatants,
-    log: [...logsToAdd, ...state.log.slice(0, 48)],
+    log: [...logsToAdd, ...state.log.slice(0, 198)],
     turnHistory,
   };
 }
@@ -176,18 +185,13 @@ export function applyPrevTurn(state: ActiveCombatState): ActiveCombatState {
     };
   }
 
-  let prevIndex = state.currentTurnIndex - 1;
-  let prevRound = state.round;
-
-  if (prevIndex < 0) {
-    prevIndex = state.combatants.length - 1;
-    prevRound = Math.max(1, prevRound - 1);
-  }
+  const prev = findPrevTurn(state.combatants, state.currentTurnIndex, state.round);
+  if (!prev) return state;
 
   return {
     ...state,
-    round: prevRound,
-    currentTurnIndex: prevIndex,
+    round: prev.round,
+    currentTurnIndex: prev.index,
   };
 }
 

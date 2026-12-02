@@ -31,7 +31,7 @@ export function useDialogAccessibility(
 
     const focusTimer = window.setTimeout(() => {
       const container = containerRef.current;
-      if (!container) return;
+      if (!container || container.contains(document.activeElement)) return;
       const preferred =
         container.querySelector<HTMLElement>('[autofocus]') ??
         container.querySelector<HTMLElement>('input:not([type="hidden"]), textarea, select') ??

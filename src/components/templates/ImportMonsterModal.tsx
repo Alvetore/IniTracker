@@ -7,6 +7,7 @@ import {
 } from '../../utils/monsterParser';
 import { convertCatalogMonsterToTemplate } from '../../utils/catalogToTemplate';
 import { useDialogAccessibility } from '../../utils/useDialogAccessibility';
+import { NumericInput } from '../common/NumericInput';
 import { X, Link as LinkIcon, FileText, CheckCircle2, Sparkles, Plus, AlertCircle, Edit3 } from 'lucide-react';
 
 interface Props {
@@ -425,13 +426,13 @@ export const ImportMonsterModal: React.FC<Props> = ({
               <div className="grid grid-cols-4 gap-2 text-center py-2 px-2.5 bg-slate-900/90 rounded-xl border border-slate-800">
                 <div>
                   <label className="text-[10px] text-rose-400 block font-semibold mb-1">HP</label>
-                  <input
-                    type="number"
+                  <NumericInput
+                    min={1}
                     value={previewTemplate.maxHp}
-                    onChange={(e) =>
+                    onChange={(val) =>
                       setPreviewTemplate({
                         ...previewTemplate,
-                        maxHp: Math.max(1, parseInt(e.target.value, 10) || 1),
+                        maxHp: val,
                       })
                     }
                     className="w-full text-center bg-slate-950 border border-slate-700 rounded-lg py-1 text-xs font-bold text-white focus:outline-none focus:border-rose-500"
@@ -453,13 +454,12 @@ export const ImportMonsterModal: React.FC<Props> = ({
                 </div>
                 <div>
                   <label className="text-[10px] text-amber-400 block font-semibold mb-1">Иниц.</label>
-                  <input
-                    type="number"
+                  <NumericInput
                     value={previewTemplate.initiativeModifier}
-                    onChange={(e) =>
+                    onChange={(val) =>
                       setPreviewTemplate({
                         ...previewTemplate,
-                        initiativeModifier: parseInt(e.target.value, 10) || 0,
+                        initiativeModifier: val,
                       })
                     }
                     className="w-full text-center bg-slate-950 border border-slate-700 rounded-lg py-1 text-xs font-bold text-white focus:outline-none focus:border-amber-500"

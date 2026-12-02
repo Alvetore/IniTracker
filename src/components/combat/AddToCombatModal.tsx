@@ -3,6 +3,7 @@ import { CreatureTemplate, DiceSystem } from '../../types';
 import { CatalogMonster } from '../../types/bestiary';
 import { rollInitiativeForSystem } from '../../utils/dice';
 import { useDialogAccessibility } from '../../utils/useDialogAccessibility';
+import { NumericInput } from '../common/NumericInput';
 import {
   X,
   Swords,
@@ -177,12 +178,11 @@ export const AddToCombatModal: React.FC<Props> = ({
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
-                <input
-                  type="number"
-                  min="1"
-                  max="50"
+                <NumericInput
+                  min={1}
+                  max={50}
                   value={count}
-                  onChange={(e) => setCount(Math.min(50, Math.max(1, parseInt(e.target.value) || 1)))}
+                  onChange={setCount}
                   className="w-14 bg-transparent text-center font-bold text-sm text-white focus:outline-none"
                 />
                 <button
@@ -325,12 +325,9 @@ export const AddToCombatModal: React.FC<Props> = ({
                       >
                         -
                       </button>
-                      <input
-                        type="number"
+                      <NumericInput
                         value={manualInitiative}
-                        onChange={(e) =>
-                          setManualInitiative(parseInt(e.target.value) || 0)
-                        }
+                        onChange={setManualInitiative}
                         className="w-20 bg-slate-900 border border-slate-700 rounded-xl py-2 text-center text-lg font-bold text-white focus:outline-none focus:border-amber-500"
                         autoFocus
                       />

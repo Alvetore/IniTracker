@@ -6,6 +6,7 @@ import {
   CreatureType,
 } from '../../types';
 import { useDialogAccessibility } from '../../utils/useDialogAccessibility';
+import { NumericInput } from '../common/NumericInput';
 import {
   X,
   Plus,
@@ -97,6 +98,7 @@ export const EncounterFormModal: React.FC<Props> = ({
     const newMonster: EncounterMonster = {
       id: `enc-m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       templateId: tpl.id,
+      catalogId: tpl.catalogId,
       name: tpl.name,
       type: tpl.type,
       count: 1,
@@ -105,6 +107,7 @@ export const EncounterFormModal: React.FC<Props> = ({
       initiativeModifier: tpl.initiativeModifier,
       notes: tpl.notes,
       actionsAndAttacks: tpl.actionsAndAttacks,
+      statblock: tpl.statblock,
     };
 
     setMonsters([...monsters, newMonster]);
@@ -482,14 +485,10 @@ export const EncounterFormModal: React.FC<Props> = ({
                     <div className="flex items-center gap-2">
                       <div className="text-center">
                         <span className="block text-[9px] text-rose-400 font-semibold">HP</span>
-                        <input
-                          type="number"
+                        <NumericInput
+                          min={1}
                           value={monster.maxHp}
-                          onChange={(e) =>
-                            handleUpdateMonster(monster.id, {
-                              maxHp: Math.max(1, parseInt(e.target.value) || 1),
-                            })
-                          }
+                          onChange={(val) => handleUpdateMonster(monster.id, { maxHp: val })}
                           className="w-12 bg-slate-900 border border-slate-800 rounded py-0.5 text-center text-xs text-white font-bold"
                         />
                       </div>
@@ -506,13 +505,10 @@ export const EncounterFormModal: React.FC<Props> = ({
                       </div>
                       <div className="text-center">
                         <span className="block text-[9px] text-amber-400 font-semibold">Иниц.</span>
-                        <input
-                          type="number"
+                        <NumericInput
                           value={monster.initiativeModifier}
-                          onChange={(e) =>
-                            handleUpdateMonster(monster.id, {
-                              initiativeModifier: parseInt(e.target.value) || 0,
-                            })
+                          onChange={(val) =>
+                            handleUpdateMonster(monster.id, { initiativeModifier: val })
                           }
                           className="w-12 bg-slate-900 border border-slate-800 rounded py-0.5 text-center text-xs text-white font-bold"
                         />

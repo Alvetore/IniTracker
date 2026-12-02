@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useState, useEffect } from 'react';
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import {
   CreatureTemplate,
   PartyMember,
@@ -13,10 +13,15 @@ import { Header, ActiveTab } from './components/common/Header';
 import { DiceRollerModal } from './components/common/DiceRollerModal';
 import { DataManagementModal } from './components/common/DataManagementModal';
 import { ThemePickerModal } from './components/common/ThemePickerModal';
+import { CombatTrackerView } from './components/combat/CombatTrackerView';
 import { AddToCombatOptions } from './components/combat/AddToCombatModal';
 import { CatalogMonster } from './types/bestiary';
 import { convertCatalogMonsterToTemplate } from './utils/catalogToTemplate';
-import { sortCombatantsPreservingTurn } from './utils/combatUtils';
+import {
+  createCombatantsFromEncounter,
+  getMaxExistingCombatantNumber,
+  sortCombatantsPreservingTurn,
+} from './utils/combatUtils';
 import { syncPartyHpWithCombat } from './utils/partySync';
 import { THEMES, ThemeId } from './types/theme';
 
@@ -31,17 +36,17 @@ const EncountersView = lazy(() =>
     default: module.EncountersView,
   }))
 );
-const CombatTrackerView = lazy(() =>
-  import('./components/combat/CombatTrackerView').then((module) => ({
-    default: module.CombatTrackerView,
-  }))
-);
 
-/** Built-in Capacitor plugin (Android): status/gesture bar icon appearance. */
-interface SystemBarsPlugin {
-  setStyle(options: { style: 'LIGHT' | 'DARK' | 'DEFAULT' }): Promise<void>;
+const THEME_STORAGE_KEY = 'ttrpg_theme_v1';
+
+function readStoredTheme(): ThemeId {
+  try {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    return THEMES.some((theme) => theme.id === stored) ? (stored as ThemeId) : 'fantasy';
+  } catch {
+    return 'fantasy';
+  }
 }
-const SystemBars = registerPlugin<SystemBarsPlugin>('SystemBars');
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('combat');
@@ -51,10 +56,7 @@ export const App: React.FC = () => {
   const [combatState, setCombatState] = useState<ActiveCombatState | null>(null);
 
   // Theme state
-  const [currentTheme, setCurrentTheme] = useState<ThemeId>(() => {
-    const stored = localStorage.getItem('ttrpg_theme_v1');
-    return THEMES.some((theme) => theme.id === stored) ? (stored as ThemeId) : 'fantasy';
-  });
+  const [currentTheme, setCurrentTheme] = useState<ThemeId>(readStoredTheme);
   const [isThemeOpen, setIsThemeOpen] = useState(false);
 
   // Global modals
@@ -84,14 +86,18 @@ export const App: React.FC = () => {
       document.documentElement.classList.add('dark');
       document.body.classList.add('dark');
     }
-    localStorage.setItem('ttrpg_theme_v1', currentTheme);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, currentTheme);
+    } catch (err) {
+      console.error('Error saving theme preference to localStorage:', err);
+    }
 
     // Android: keep the status bar icons readable over the header.
     // 'DARK' = white icons for the dark themes; parchment is light, so it
     // needs dark icons ('LIGHT' in SystemBars terms).
     if (Capacitor.isNativePlatform()) {
       void SystemBars.setStyle({
-        style: currentTheme === 'parchment' ? 'LIGHT' : 'DARK',
+        style: currentTheme === 'parchment' ? SystemBarsStyle.Light : SystemBarsStyle.Dark,
       }).catch(() => undefined);
     }
   }, [currentTheme]);
@@ -148,7 +154,10 @@ export const App: React.FC = () => {
     Storage.saveEncounters(newEncounters);
   };
 
-  const handleUpdateCombatState = (newState: ActiveCombatState | null) => {
+  const handleUpdateCombatState = (
+    newState: ActiveCombatState | null,
+    options?: { partyOverride?: PartyMember[] }
+  ) => {
     // Keep the journal bounded: every HP click rewrites the whole combat state to localStorage.
     const normalizedState = newState
       ? { ...newState, log: newState.log.slice(0, 200) }
@@ -158,10 +167,11 @@ export const App: React.FC = () => {
 
     // A party member's card follows the HP of its combatant instances.
     // Computed outside setParty: state updaters must stay pure (StrictMode
-    // invokes them twice), and `party` from this render is as fresh as the
-    // combatState used above.
+    // invokes them twice). Callers updating party in the same turn (e.g. long
+    // rest) pass `partyOverride` so out-of-combat members aren't reverted.
     if (normalizedState) {
-      const updatedParty = syncPartyHpWithCombat(party, normalizedState.combatants);
+      const partyBase = options?.partyOverride ?? party;
+      const updatedParty = syncPartyHpWithCombat(partyBase, normalizedState.combatants);
       if (updatedParty) {
         Storage.saveParty(updatedParty);
         setParty(updatedParty);
@@ -237,20 +247,23 @@ export const App: React.FC = () => {
 
     if (!changed) return;
 
-    handleUpdateCombatState({
-      ...combatState,
-      combatants: updatedCombatants,
-      log: [
-        {
-          id: `heal-all-${Date.now()}`,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          round: combatState.round,
-          message: 'Долгий отдых: партия восстановила здоровье',
-          type: 'heal',
-        },
-        ...combatState.log,
-      ],
-    });
+    handleUpdateCombatState(
+      {
+        ...combatState,
+        combatants: updatedCombatants,
+        log: [
+          {
+            id: `heal-all-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            round: combatState.round,
+            message: 'Долгий отдых: партия восстановила здоровье',
+            type: 'heal',
+          },
+          ...combatState.log,
+        ],
+      },
+      { partyOverride: healed }
+    );
   };
 
   // --- Encounters Actions ---
@@ -317,36 +330,9 @@ export const App: React.FC = () => {
     });
 
     // 2. Add Monsters from Encounter
-    enc.monsters.forEach((m) => {
-      for (let i = 1; i <= m.count; i++) {
-        const name = m.count > 1 ? `${m.name} ${i}` : m.name;
-        const { total: initVal } = rollInitiativeForSystem(diceSystem, m.initiativeModifier);
-        const linkedTemplate = m.templateId
-          ? templates.find((template) => template.id === m.templateId)
-          : undefined;
-
-        combatants.push({
-          id: `enc-m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${i}`,
-          name,
-          type: m.type,
-          initiative: initVal,
-          initiativeModifier: m.initiativeModifier,
-          hp: {
-            current: m.maxHp,
-            max: m.maxHp,
-            temp: 0,
-          },
-          armorClass: m.armorClass,
-          conditions: [],
-          notes: m.notes || '',
-          actionsAndAttacks: m.actionsAndAttacks || linkedTemplate?.actionsAndAttacks,
-          notesVisibleByDefault: Boolean(linkedTemplate?.notesVisibleByDefault),
-          isDefeated: false,
-          isDelayed: false,
-          templateId: m.templateId,
-        });
-      }
-    });
+    combatants.push(
+      ...createCombatantsFromEncounter(enc, templates, diceSystem, combatants, 'enc-m')
+    );
 
     const newCombatState: ActiveCombatState = {
       isActive: false, // Pre-combat phase so GM can review initiative rolls
@@ -355,7 +341,7 @@ export const App: React.FC = () => {
       combatants,
       log: [
         {
-          id: String(Date.now()),
+          id: `enc-start-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           round: 1,
           message: `Подготовлен энкаунтер: "${enc.title}". Партия (${party.length}) + Противники (${enc.monsters.reduce((acc, m) => acc + m.count, 0)})`,
@@ -376,37 +362,13 @@ export const App: React.FC = () => {
   const handleAddAsReinforcement = (enc: Encounter) => {
     if (!combatState) return;
 
-    const newCombatants: Combatant[] = [];
-    enc.monsters.forEach((m) => {
-      for (let i = 1; i <= m.count; i++) {
-        const name = m.count > 1 ? `${m.name} ${i}` : m.name;
-        const { total: initVal } = rollInitiativeForSystem(combatState.diceSystem, m.initiativeModifier);
-        const linkedTemplate = m.templateId
-          ? templates.find((template) => template.id === m.templateId)
-          : undefined;
-
-        newCombatants.push({
-          id: `reinf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${i}`,
-          name,
-          type: m.type,
-          initiative: initVal,
-          initiativeModifier: m.initiativeModifier,
-          hp: {
-            current: m.maxHp,
-            max: m.maxHp,
-            temp: 0,
-          },
-          armorClass: m.armorClass,
-          conditions: [],
-          notes: m.notes || '',
-          actionsAndAttacks: m.actionsAndAttacks || linkedTemplate?.actionsAndAttacks,
-          notesVisibleByDefault: Boolean(linkedTemplate?.notesVisibleByDefault),
-          isDefeated: false,
-          isDelayed: false,
-          templateId: m.templateId,
-        });
-      }
-    });
+    const newCombatants = createCombatantsFromEncounter(
+      enc,
+      templates,
+      combatState.diceSystem,
+      combatState.combatants,
+      'reinf'
+    );
 
     const { sortedCombatants, nextTurnIndex } = sortCombatantsPreservingTurn(
       [...combatState.combatants, ...newCombatants],
@@ -416,7 +378,7 @@ export const App: React.FC = () => {
 
     const newLog = [
       {
-        id: String(Date.now()),
+        id: `reinf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         round: combatState.round,
         message: `Подкрепление: прибыл энкаунтер "${enc.title}" (+${newCombatants.length} существ)!`,
@@ -515,15 +477,7 @@ export const App: React.FC = () => {
     const count = Math.min(50, Math.max(1, options.count));
     const newCombatants: Combatant[] = [];
     const baseName = tpl.name.trim();
-    const escapedBaseName = baseName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const existingNamePattern = new RegExp(`^${escapedBaseName}(?:\\s+(\\d+))?$`, 'i');
-    let maxExistingNumber = 0;
-    state.combatants.forEach((combatant) => {
-      const match = combatant.name.trim().match(existingNamePattern);
-      if (!match) return;
-      const number = match[1] ? parseInt(match[1], 10) : 1;
-      if (Number.isFinite(number)) maxExistingNumber = Math.max(maxExistingNumber, number);
-    });
+    const maxExistingNumber = getMaxExistingCombatantNumber(state.combatants, baseName);
 
     // Calculate group roll in advance if in auto mode
     let groupRollVal: number;
@@ -561,13 +515,13 @@ export const App: React.FC = () => {
           max: tpl.maxHp,
           temp: 0,
         },
-        armorClass:
-          typeof tpl.armorClass === 'number'
-            ? tpl.armorClass
-            : parseInt(String(tpl.armorClass)) || 10,
+        armorClass: tpl.armorClass,
         conditions: [],
         notes: tpl.notes || '',
         actionsAndAttacks: tpl.actionsAndAttacks,
+        statblock: tpl.statblock,
+        catalogId: tpl.catalogId,
+        sourceUrl: tpl.sourceUrl,
         notesVisibleByDefault: Boolean(tpl.notesVisibleByDefault),
         isDefeated: false,
         isDelayed: false,
@@ -727,7 +681,10 @@ export const App: React.FC = () => {
       {/* Footer */}
       <footer className="border-t border-slate-900 bg-slate-950/80 px-4 py-4 text-center text-xs text-slate-500">
         <p>
-          НРИ Трекер Инициативы & Энкаунтеров • Развернуто для GitHub Pages • Все данные сохраняются локально в вашем браузере
+          {Capacitor.isNativePlatform() ||
+          (typeof navigator !== 'undefined' && navigator.userAgent.includes('Electron'))
+            ? 'НРИ Трекер Инициативы & Энкаунтеров • Все данные сохраняются локально на устройстве'
+            : 'НРИ Трекер Инициативы & Энкаунтеров • Развернуто для GitHub Pages • Все данные сохраняются локально в вашем браузере'}
         </p>
       </footer>
 

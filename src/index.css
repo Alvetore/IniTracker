@@ -227,8 +227,9 @@ button, a, input, select, textarea {
   color: #1a1208 !important;
 }
 
-/* Keep light text on solid colored buttons in the light theme. */
+/* Keep light text on solid colored buttons, avatars, and hover pills in the light theme. */
 [data-theme="parchment"] .text-white:is(
+  .avatar-solid,
   .bg-emerald-600,
   .bg-emerald-500,
   .bg-indigo-600,
@@ -239,12 +240,75 @@ button, a, input, select, textarea {
   .bg-blue-500,
   .bg-red-600,
   .bg-red-500
-) {
+),
+[data-theme="parchment"] .hover\:text-white:is(
+  .hover\:bg-blue-600,
+  .hover\:bg-rose-600,
+  .hover\:bg-emerald-600,
+  .hover\:bg-indigo-600,
+  .hover\:bg-red-600
+):hover {
   color: #fffdf8 !important;
+}
+
+/* Light-theme readable surfaces for alerts and catalog headers. */
+[data-theme="parchment"] .bg-red-950\/60,
+[data-theme="parchment"] .bg-red-950\/80 {
+  background-color: #fee2e2 !important;
+  color: #7f1d1d !important;
+}
+
+[data-theme="parchment"] .bg-emerald-950\/60 {
+  background-color: #d1fae5 !important;
+  color: #065f46 !important;
+}
+
+[data-theme="parchment"] .bg-blue-950\/60 {
+  background-color: #dbeafe !important;
+  color: #1e3a8a !important;
 }
 
 [data-theme="parchment"] .border-white {
   border-color: #1a1208 !important;
+}
+
+/* Lightweight entrance animations (replaces unused tailwindcss-animate utility names) */
+@keyframes uiFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes uiSlideBottom {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-in {
+  animation-duration: 150ms;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fade-in {
+  animation-name: uiFadeIn;
+}
+
+.slide-in-from-bottom-3 {
+  animation-name: uiSlideBottom;
+}
+
+.zoom-in-75 {
+  animation-name: uiFadeIn;
 }
 
 /* Custom scrollbars */

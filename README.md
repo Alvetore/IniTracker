@@ -82,7 +82,7 @@ npm run electron:build
 Готовый файл: `release/IniTracker-Portable-<версия>.exe` — один исполняемый файл без установки. Для запуска в окне Electron из исходников: `npm run electron:start`.
 
 ### Android (debug APK, Capacitor)
-Требуется Android SDK (platform 35) и JDK 17–21 (например, JBR из состава Android Studio):
+Требуется Android SDK (compile/target platform 36) и JDK 17–21 (например, JBR из состава Android Studio):
 ```bash
 npm run android:apk
 ```
