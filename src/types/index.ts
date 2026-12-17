@@ -102,6 +102,7 @@ export interface EncounterMonster {
   id: string; // уникальный ID записи в энкаунтере
   templateId?: string; // ID связанного шаблона, если есть
   catalogId?: string;
+  cr?: string;
   name: string;
   type: CreatureType;
   count: number; // количество (например 3 гоблина)
@@ -142,12 +143,15 @@ export interface Combatant {
   actionsAndAttacks?: string;
   statblock?: CombatStatblock;
   catalogId?: string;
+  cr?: string;
   sourceUrl?: string;
   notesVisibleByDefault?: boolean;
   isDefeated: boolean; // повержен / без сознания
   isDelayed: boolean; // задержал ход
   templateId?: string;
   sourcePartyMemberId?: string;
+  initiativeGroupId?: string; // общая группа инициативы (монстры или герой + призывы)
+  groupOrderLocked?: boolean; // мастер вручную поменял порядок внутри группы
 }
 
 export interface CombatLogEntry {
