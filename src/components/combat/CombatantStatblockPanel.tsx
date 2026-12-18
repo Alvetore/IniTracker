@@ -191,7 +191,7 @@ export const CombatantStatblockPanel: React.FC<StatblockPanelProps> = ({
   );
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[calc(100vh-7rem)]">
+    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[calc(100dvh-6rem)]">
       {linkedPartyMember?.color && (
         <div className="h-1 w-full shrink-0" style={{ backgroundColor: linkedPartyMember.color }} />
       )}

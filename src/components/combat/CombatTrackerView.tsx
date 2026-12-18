@@ -1677,7 +1677,7 @@ export const CombatTrackerView: React.FC<Props> = ({
           </div>
 
           {showDesktopInspector && inspectedCombatant && (
-            <aside className="hidden lg:block lg:sticky lg:top-20 min-w-0">
+            <aside className="hidden lg:block lg:sticky lg:top-20 self-start min-w-0">
               <CombatantStatblockPanel
                 combatant={inspectedCombatant}
                 linkedTemplate={inspectedTemplate}
