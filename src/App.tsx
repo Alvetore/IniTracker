@@ -679,6 +679,10 @@ export const App: React.FC = () => {
               onAddToCombat={handleAddCreatureToCombat}
               onAddToCombatWithOptions={handleAddCreatureToCombatWithOptions}
               onNavigateToCombat={() => setActiveTab('combat')}
+              encounters={encounters}
+              onSaveEncounter={handleSaveSingleEncounter}
+              onStartEncounterCombat={handleStartCombatFromEncounter}
+              onNavigateToEncounters={() => setActiveTab('encounters')}
               diceSystem={combatState?.diceSystem || 'd20'}
             />
           )}
