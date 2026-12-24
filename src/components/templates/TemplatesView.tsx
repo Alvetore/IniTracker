@@ -861,7 +861,7 @@ export const TemplatesView: React.FC<Props> = ({
                     onPointerDown={(e) =>
                       handleCardPointerDown(e, { kind: 'template', creature: template })
                     }
-                    className={`bg-slate-900/80 border rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between shadow-lg hover:shadow-xl transition group ${
+                    className={`min-w-0 bg-slate-900/80 border rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between shadow-lg hover:shadow-xl transition group ${
                       isDraggingThis
                         ? 'opacity-35 scale-[0.97] border-dashed border-amber-500/70'
                         : canBuildEncounter
@@ -1014,7 +1014,7 @@ export const TemplatesView: React.FC<Props> = ({
                     </div>
 
                     {/* Bottom Card Actions */}
-                    <div className="pt-2.5 mt-auto border-t border-slate-800/80 flex items-center justify-between gap-2">
+                    <div className="pt-2.5 mt-auto border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 min-w-0">
                         {canBuildEncounter && (
                           <span
@@ -1040,7 +1040,7 @@ export const TemplatesView: React.FC<Props> = ({
                           {template.tags[0] || 'Существо'}
                         </span>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                         {canBuildEncounter && (
                           <button
                             type="button"
@@ -1050,10 +1050,10 @@ export const TemplatesView: React.FC<Props> = ({
                                 creature: template,
                               })
                             }
-                            className="px-2.5 py-1.5 bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 rounded-xl text-xs font-bold transition flex items-center gap-1 shadow-sm"
+                            className="px-2.5 py-1.5 bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 rounded-xl text-xs font-bold transition flex items-center gap-1 shadow-sm whitespace-nowrap"
                             title="Добавить в энкаунтер (или перетащите карточку вниз)"
                           >
-                            <Scroll className="w-3.5 h-3.5" />
+                            <Scroll className="w-3.5 h-3.5 shrink-0" />
                             <span>+ Сцена</span>
                           </button>
                         )}
@@ -1061,11 +1061,11 @@ export const TemplatesView: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => handleAddSavedCreatureToCombat(template)}
-                            className="px-3 py-1.5 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
+                            className="px-3 py-1.5 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm whitespace-nowrap"
                             title="Добавить это существо в текущий бой"
                           >
-                            <Swords className="w-3.5 h-3.5" />
-                            + В бой
+                            <Swords className="w-3.5 h-3.5 shrink-0" />
+                            <span>+ В бой</span>
                           </button>
                         )}
                       </div>
@@ -1405,7 +1405,7 @@ export const TemplatesView: React.FC<Props> = ({
                     onPointerDown={(e) =>
                       handleCardPointerDown(e, { kind: 'catalog', creature: monster })
                     }
-                    className={`bg-slate-900/80 border rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between shadow-lg hover:shadow-xl transition group ${
+                    className={`min-w-0 bg-slate-900/80 border rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between shadow-lg hover:shadow-xl transition group ${
                       isDraggingThis
                         ? 'opacity-35 scale-[0.97] border-dashed border-amber-500/70'
                         : canBuildEncounter
@@ -1534,66 +1534,71 @@ export const TemplatesView: React.FC<Props> = ({
                     </div>
 
                     {/* Card Actions Bottom */}
-                    <div className="pt-2 border-t border-slate-800/80 flex items-center gap-1.5 sm:gap-2">
-                      {canBuildEncounter && (
-                        <span
-                          role="button"
-                          tabIndex={-1}
-                          style={{ touchAction: 'none' }}
-                          onPointerDown={(e) => {
-                            e.stopPropagation();
-                            handleCardPointerDown(
-                              e,
-                              { kind: 'catalog', creature: monster },
-                              true
-                            );
-                          }}
-                          aria-label={`Перетащить в энкаунтер: ${monster.name}`}
-                          title="Потяните, чтобы бросить карту в энкаунтер внизу"
-                          className="p-1.5 text-slate-500 hover:text-amber-400 cursor-grab active:cursor-grabbing rounded-lg hover:bg-slate-800/80 transition shrink-0"
-                        >
-                          <GripVertical className="w-3.5 h-3.5" />
-                        </span>
-                      )}
+                    <div className="pt-2.5 mt-auto border-t border-slate-800/80 space-y-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        {canBuildEncounter && (
+                          <span
+                            role="button"
+                            tabIndex={-1}
+                            style={{ touchAction: 'none' }}
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              handleCardPointerDown(
+                                e,
+                                { kind: 'catalog', creature: monster },
+                                true
+                              );
+                            }}
+                            aria-label={`Перетащить в энкаунтер: ${monster.name}`}
+                            title="Потяните, чтобы бросить карту в энкаунтер внизу"
+                            className="p-1.5 text-slate-500 hover:text-amber-400 cursor-grab active:cursor-grabbing rounded-lg hover:bg-slate-800/80 transition shrink-0"
+                          >
+                            <GripVertical className="w-3.5 h-3.5" />
+                          </span>
+                        )}
 
-                      <button
-                        onClick={() => handleOpenInspect(monster)}
-                        className="px-2.5 sm:px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-semibold transition flex items-center gap-1"
-                        title="Подробнее о существе"
-                      >
-                        <Info className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Инфо</span>
-                      </button>
-
-                      {canBuildEncounter && (
                         <button
                           type="button"
-                          onClick={() =>
-                            handleDropSourceIntoEncounter({
-                              kind: 'catalog',
-                              creature: monster,
-                            })
-                          }
-                          className="px-2.5 py-2 bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 rounded-xl text-xs font-bold transition flex items-center gap-1 shadow-sm whitespace-nowrap"
-                          title="Добавить в энкаунтер (или перетащите карточку вниз)"
+                          onClick={() => handleOpenInspect(monster)}
+                          className="flex-1 min-w-0 py-2 px-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1 whitespace-nowrap"
+                          title="Подробнее о существе"
                         >
-                          <Scroll className="w-3.5 h-3.5" />
-                          <span className="hidden min-[420px]:inline">+ Сцена</span>
+                          <Info className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">Инфо</span>
                         </button>
-                      )}
 
-                      {canAddToCombat && (
-                        <button
-                          onClick={() => handleAddCatalogMonsterToCombat(monster)}
-                          className="px-2.5 sm:px-3 py-2 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 rounded-xl text-xs font-bold transition flex items-center gap-1 shadow-sm whitespace-nowrap"
-                          title="Добавить в текущий бой"
-                        >
-                          <Swords className="w-3.5 h-3.5" />
-                          + В бой
-                        </button>
-                      )}
+                        {canBuildEncounter && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleDropSourceIntoEncounter({
+                                kind: 'catalog',
+                                creature: monster,
+                              })
+                            }
+                            className="flex-1 min-w-0 py-2 px-2 bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 shadow-sm whitespace-nowrap"
+                            title="Добавить в энкаунтер (или перетащите карточку вниз)"
+                          >
+                            <Scroll className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">+ Сцена</span>
+                          </button>
+                        )}
+
+                        {canAddToCombat && (
+                          <button
+                            type="button"
+                            onClick={() => handleAddCatalogMonsterToCombat(monster)}
+                            className="flex-1 min-w-0 py-2 px-2 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 shadow-sm whitespace-nowrap"
+                            title="Добавить в текущий бой"
+                          >
+                            <Swords className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">+ В бой</span>
+                          </button>
+                        )}
+                      </div>
 
                       <button
+                        type="button"
                         onClick={() => handleAddMonsterToPersonal(monster)}
                         disabled={isAdded}
                         title={
@@ -1601,7 +1606,7 @@ export const TemplatesView: React.FC<Props> = ({
                             ? 'Уже добавлено. Откройте карточку, чтобы добавить копию'
                             : 'Добавить в личный бестиарий'
                         }
-                        className={`flex-1 py-2 px-2.5 sm:px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 shadow-md disabled:cursor-default ${
+                        className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-md disabled:cursor-default ${
                           isAdded
                             ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/20'
                             : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-500/20'
@@ -1609,12 +1614,12 @@ export const TemplatesView: React.FC<Props> = ({
                       >
                         {isAdded ? (
                           <>
-                            <Check className="w-3.5 h-3.5" />
+                            <Check className="w-3.5 h-3.5 shrink-0" />
                             <span className="truncate">В бестиарии</span>
                           </>
                         ) : (
                           <>
-                            <Plus className="w-3.5 h-3.5" />
+                            <Plus className="w-3.5 h-3.5 shrink-0" />
                             <span className="truncate">В бестиарий</span>
                           </>
                         )}
